@@ -1,0 +1,11 @@
+menu "Symphony board"
+
+    choice SYMPHONY_BOARD_PROFILE
+        prompt "Board profile"
+        default SYMPHONY_BOARD_CROWPANEL_V12
+
+        config SYMPHONY_BOARD_CROWPANEL_V12
+            bool "ELECROW CrowPanel Advanced 7-inch ESP32-P4 PCB V1.2 / V1.3 (provisional)"
+    endchoice
+
+endmenu

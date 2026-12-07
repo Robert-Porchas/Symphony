@@ -1,0 +1,7 @@
+idf_component_register(
+    SRCS "app_main.cpp" "../core/audio.cpp" "../core/synthetic.cpp"
+         "../core/renderer.cpp" "../core/visualizer.cpp"
+    PRIV_INCLUDE_DIRS "../core"
+    PRIV_REQUIRES board esp_timer
+)
+target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)

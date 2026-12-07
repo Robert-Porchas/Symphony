@@ -1,0 +1,22 @@
+menu "Symphony visualizer"
+
+    config SYMPHONY_SYNTHETIC_AUDIO
+        bool "Use synthetic music (development)"
+        default n
+        help
+            Use a deterministic music generator instead of the onboard microphone.
+
+    config SYMPHONY_DIAGNOSTICS
+        bool "Log periodic performance diagnostics over serial"
+        default n
+
+    config SYMPHONY_FRAME_RATE
+        int "Render frame rate limit (FPS)"
+        range 15 60
+        default 30
+
+    config SYMPHONY_REDUCED_GRAPHICS
+        bool "Use reduced graphics quality"
+        default n
+
+endmenu
