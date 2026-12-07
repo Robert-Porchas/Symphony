@@ -1,1 +1,62 @@
 # Symphony
+
+Symphony turns ambient music into full-screen generative art on an ELECROW CrowPanel Advanced 7-inch ESP32-P4. It listens through the onboard microphone and analyzes audio in memory. The artwork fills the display and continues moving during quiet passages. Swipe left to advance or right to go back. The modes wrap in both directions, and taps leave the active mode alone.
+
+1. **Spectrum Bars** uses 48 logarithmic bands with animated peak accents.
+2. **Geometric Kaleidoscope** uses mirrored, rotating sectors and layered geometry.
+3. **Radial Spectrum** arranges the frequency bands around a bass-reactive center.
+4. **Flowing Aurora** animates layered ribbons with frequency-dependent movement.
+5. **Morphing Shapes** uses nested harmonic contours and is experimental pending board profiling.
+
+## Hardware
+
+The provisional target is the 1024 × 600 CrowPanel Advanced 7-inch ESP32-P4 **PCB V1.2 or V1.3**, with the pre-v3 ESP32-P4 v1.x silicon profile. The firmware uses the PDM mic on those boards. Check the PCB silkscreen before flashing. V2.0 uses an ES7210 audio ADC and needs a separate board profile. [Hardware details and vendor references](docs/hardware.md)
+
+## Build and flash
+
+Use **ESP-IDF v5.5.4** and its ESP32-P4 RISC-V GCC 14.2.0 toolchain (Espressif build `20260121`). Follow the SDK's host prerequisites for your OS. The component manager resolves the pinned ESP-DSP, EK79007, and GT911 versions on the first build. [ESP-IDF setup guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32p4/get-started/index.html)
+
+```sh
+git clone --branch v5.5.4 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf-v5.5.4
+~/esp/esp-idf-v5.5.4/install.sh esp32p4
+. ~/esp/esp-idf-v5.5.4/export.sh
+idf.py set-target esp32p4
+idf.py build
+```
+
+For a confirmed V1.2/V1.3 board, replace `/dev/ttyACM0` with its serial port. Press Ctrl+] to leave the monitor.
+
+```sh
+idf.py -p /dev/ttyACM0 flash monitor
+idf.py -p /dev/ttyACM0 monitor
+```
+
+`idf.py menuconfig` shows the active profile under **Symphony board**. V1.2/V1.3 is the only implemented profile. **Symphony visualizer** contains the frame-rate cap, reduced graphics quality, serial diagnostics, and the explicit **Use synthetic music (development)** option. Rebuild and flash after changing an option. Production defaults use the onboard microphone. Spectrum Bars is selected at each restart.
+
+For a separate diagnostic build with synthetic music, use its own config file and build directory.
+
+```sh
+idf.py -B build-synthetic -DSDKCONFIG=build-synthetic/sdkconfig menuconfig
+idf.py -B build-synthetic build
+```
+
+Enable synthetic music and performance diagnostics in that menu. Keep the profile appropriate to the physical board even when using the synthetic source.
+
+## Host tests and previews
+
+A C++17 compiler and CMake 3.16 or later build the portable code without the SDK.
+
+```sh
+cmake -S tests -B build-host -DCMAKE_BUILD_TYPE=Release
+cmake --build build-host
+ctest --test-dir build-host --output-on-failure
+./build-host/render_preview build-host/previews
+```
+
+The preview writes five RGB565-derived PPM images and reports host draw times using the same visualizers and synthetic audio pipeline as the firmware.
+
+To add a mode, define its state and `draw` method in `core/visualizer.*`, then add it to the mode variant and its ordered list of names. A mode receives the current shared audio features and frame delta. [Architecture](docs/architecture.md)
+
+## Status
+
+See [testing](docs/testing.md) for build results and board bring-up checks. Panel, microphone, touch, timing, and long-running behavior require verification on physical hardware. [Performance and preliminary hardware limitations](docs/performance.md)

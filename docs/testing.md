@@ -1,0 +1,47 @@
+# Testing
+
+## Host build and test
+
+```sh
+cmake -S tests -B build-host -DCMAKE_BUILD_TYPE=Release
+cmake --build build-host
+ctest --test-dir build-host --output-on-failure
+./build-host/render_preview build-host/previews
+```
+
+- The audio test drives the same feature processing at 16 and 32 kHz and checks deterministic PCM, silence and adaptive gating, frequency mapping, smoothing, changing amplitude, onset behavior, and stream discontinuities. The host FFT supplies the same natural-order bins through a C++ implementation.
+- The swipe test exercises release-only triggering, tap and short movement rejection, left and right direction, vertical excursion, and cancellation.
+- The visualizer test checks mode wrapping, idle movement, mode differentiation, bass and treble response, both quality profiles, and framebuffer guard regions and strides.
+- The render tool feeds deterministic synthetic audio through analysis and renders all five modes at 1024 × 600. It writes the final frame after 150 frames per mode and reports elapsed host draw time.
+
+For a GCC or Clang sanitizer run, configure a separate host build.
+
+```sh
+cmake -S tests -B build-host-sanitized -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+cmake --build build-host-sanitized
+ctest --test-dir build-host-sanitized --output-on-failure
+```
+
+## Build results
+
+| Validation | Result |
+| --- | --- |
+| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image approximately 350 KiB, within the 1 MiB app partition. |
+| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image approximately 322 KiB. |
+| Release host tests, GCC 15.2.0 | All three passed. |
+| Host AddressSanitizer and UndefinedBehaviorSanitizer, GCC 15.2.0 | All three passed. |
+| Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
+| Physical-board validation | Pending. No CrowPanel serial device was available. |
+
+## Board bring-up
+
+1. Confirm the PCB revision and read the silicon revision over USB. Use the provisional firmware only on a compatible V1.2 or V1.3 board with v1.x silicon. Check that PSRAM and flash match the profile. [Flash and serial instructions](../README.md)
+2. Observe a cold boot and several resets. The display should come up in Spectrum Bars and fill the full panel. Check panel colors, alignment, backlight, and serial diagnostics.
+3. Swipe both ways through all modes, including a wrap in each direction. Check taps, small drags, diagonal drags, vertical drags, and fingers held on the panel. Repeat while music plays.
+4. Play bass, midrange, and high-frequency material through a nearby speaker. Check for distinct responses, sensitivity at typical room distances, idle behavior in a quiet room, and clipping at louder levels. Verify the capture diagnostics with the real mic selected.
+5. Run each mode for at least a minute with diagnostics. Record frame timing and audio publication rates. Check for visible tearing, display underruns, and capture overruns. Test touch while rendering the most expensive mode.
+6. Record acoustic-to-screen latency with repeated sound transients and a high-frame-rate recording of the source cue and panel. Subtract any measured cue or speaker latency, if applicable.
+7. Run an extended test with repeated mode changes and changes in sound level. Record heap minimum, remaining stack, frame timing, resets, power stability, and enclosure temperature.
+
+Boot appearance, touch, microphone responsiveness, visual performance, and long-running stability remain open hardware acceptance checks.
