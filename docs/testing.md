@@ -34,6 +34,10 @@ ctest --test-dir build-host-sanitized --output-on-failure
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
 | Physical-board validation | Pending. No CrowPanel serial device was available. |
 
+## Desktop microphone check
+
+Build the [live desktop target](../README.md#live-desktop-visualizer) and play music near the default microphone. Check that the artwork responds, the arrow keys wrap through the modes, F11 toggles full screen, and Esc closes the app. The SDL 3.4.2 build opened its window and received microphone samples through PulseAudio on Ubuntu 26.04 under WSLg.
+
 ## Board bring-up
 
 1. Confirm the PCB revision and read the silicon revision over USB. Use the provisional firmware only on a compatible V1.2 or V1.3 board with v1.x silicon. Check that PSRAM and flash match the profile. [Flash and serial instructions](../README.md)

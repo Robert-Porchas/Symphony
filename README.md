@@ -57,6 +57,20 @@ The preview writes five RGB565-derived PPM images and reports host draw times us
 
 To add a mode, define its state and `draw` method in `core/visualizer.*`, then add it to the mode variant and its ordered list of names. A mode receives the current shared audio features and frame delta. [Architecture](docs/architecture.md)
 
+## Live desktop visualizer
+
+Open Symphony in a resizable window and play music through speakers near your computer's default microphone. Left and Right cycle through the visualizers, F11 toggles full screen, and Esc exits. The app processes microphone samples locally in memory.
+
+Enable the optional desktop target with SDL 3.2 or later installed. On Ubuntu 26.04, the development package is `libsdl3-dev`. [SDL audio API](https://wiki.libsdl.org/SDL3/SDL_OpenAudioDeviceStream)
+
+```sh
+cmake -S tests -B build-live -DCMAKE_BUILD_TYPE=Release -DSYMPHONY_LIVE=ON
+cmake --build build-live --target symphony_live
+./build-live/symphony_live
+```
+
+On WSLg, the Linux window appears on the Windows desktop and the microphone comes through PulseAudio. If the artwork stays in its quiet animation while music is playing, check the Windows default input and allow desktop apps to access the microphone. [WSLg audio forwarding](https://github.com/microsoft/wslg#pulseaudio) · [Windows microphone settings](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
+
 ## Status
 
 See [testing](docs/testing.md) for build results and board bring-up checks. Panel, microphone, touch, timing, and long-running behavior require verification on physical hardware. [Performance and preliminary hardware limitations](docs/performance.md)

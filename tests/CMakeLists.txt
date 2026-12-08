@@ -23,3 +23,11 @@ endforeach()
 
 add_executable(render_preview ../tools/render_preview.cpp)
 target_link_libraries(render_preview PRIVATE symphony_core)
+
+option(SYMPHONY_LIVE "Build the SDL3 desktop microphone visualizer" OFF)
+if(SYMPHONY_LIVE)
+    find_package(SDL3 3.2 CONFIG REQUIRED)
+    find_package(Threads REQUIRED)
+    add_executable(symphony_live ../tools/symphony_live.cpp)
+    target_link_libraries(symphony_live PRIVATE symphony_core SDL3::SDL3 Threads::Threads)
+endif()

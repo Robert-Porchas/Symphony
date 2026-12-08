@@ -5,7 +5,7 @@
 | Board | `components/board` | Display rails and timings, GT911 transport, I2S DMA acquisition, frame ownership and presentation |
 | Portable application | `core` | DSP, synthetic samples, swipe recognition, drawing primitives, mode lifecycle and artwork |
 | Firmware runtime | `main` | Startup, FreeRTOS task scheduling, feature exchange, display pacing, serial diagnostics |
-| Host tools | `tests`, `tools` | Build and test portable code, render deterministic frames with production geometry |
+| Host tools | `tests`, `tools` | Test portable code, render deterministic previews, and run the visualizer with a desktop microphone |
 
 ## Audio and task scheduling
 
@@ -24,3 +24,7 @@ The priority-3 render task alone acquires, draws, and presents the current frame
 Touch has a priority-4 task with a 16 ms poll interval and two empty polls to establish release. The recognizer commits a horizontal swipe on release after at least 72 pixels of net travel with sufficient separation from the maximum vertical movement. Multitouch or I2C failure cancels the gesture until release. The renderer applies pending swipes at frame boundaries, then updates and draws the active mode using elapsed time. Switching is immediate. Mode-local state is recreated on entry. Persistent mode selection is deferred until the board's timing and storage behavior can be measured.
 
 Serial instrumentation, when enabled, reports per-mode draw and presentation time, frame pacing, publication rate, DMA overruns, heap free and minimum, and remaining task stack. The scanout and artwork are independent of diagnostics.
+
+## Desktop microphone and display
+
+The optional SDL3 target uses the default system recording device. SDL converts its stream to 32 kHz mono signed 16-bit PCM. The capture callback accumulates one analysis hop at a time and publishes the latest complete feature snapshot. The window thread copies that snapshot, then renders into an RGB565 streaming texture at up to 60 FPS, preserving the firmware canvas aspect ratio. Only this host target links SDL. [SDL recording stream](https://wiki.libsdl.org/SDL3/SDL_OpenAudioDeviceStream)
