@@ -52,6 +52,46 @@ void verify_animation()
     assert(pulse.advance(0.8F) < 0.04F);
 }
 
+void verify_radial_margin()
+{
+    constexpr int width = 1024;
+    constexpr int height = 600;
+    std::vector<uint16_t> pixels(width * height);
+    Canvas canvas(pixels.data(), width, height);
+    VisualizerEngine engine;
+    assert(engine.activate(2));
+    AudioFeatures loud;
+    loud.bands.fill(1.0F);
+    loud.bass = loud.mid = loud.treble = loud.energy = loud.onset = 1.0F;
+    loud.silence = false;
+    for (int frame = 0; frame < 90; ++frame) {
+        loud.beat_sequence = 1 + frame / 15;
+        engine.render(canvas, loud, kFrameSeconds);
+    }
+
+    // At peak extension the colored bars reach past the old outer circle,
+    // while the panel's limiting top and bottom edges retain a dark margin.
+    const auto bright = [](uint16_t color) {
+        return ((color >> 11) & 31) >= 12 || ((color >> 5) & 63) >= 26 || (color & 31) >= 17;
+    };
+    constexpr int margin = 12 * width;
+    assert(std::none_of(pixels.begin(), pixels.begin() + margin, bright));
+    assert(std::none_of(pixels.end() - margin, pixels.end(), bright));
+    int extended = 0;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int dx = x - width / 2;
+            const int dy = y - height / 2;
+            const int radius_squared = dx * dx + dy * dy;
+            if (radius_squared >= 248 * 248 && radius_squared <= 283 * 283 &&
+                bright(pixels[y * width + x])) {
+                ++extended;
+            }
+        }
+    }
+    assert(extended > 400);
+}
+
 void verify_modes(VisualQuality quality)
 {
     std::vector<uint16_t> storage(kStride * kHeight + 2 * kGuardSpace, kGuard);
@@ -115,6 +155,7 @@ void verify_modes(VisualQuality quality)
 int main()
 {
     verify_animation();
+    verify_radial_margin();
     VisualizerEngine engine;
     assert(engine.active_mode() == 0);
     assert(engine.navigate(-1) == engine.mode_count() - 1);
