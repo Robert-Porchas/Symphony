@@ -11,7 +11,7 @@ ctest --test-dir build-host --output-on-failure
 
 - The audio test drives the same feature processing at 16 and 32 kHz and checks deterministic PCM, silence and adaptive gating, frequency mapping, smoothing, changing amplitude, onset behavior, and stream discontinuities. The host FFT supplies the same natural-order bins through a C++ implementation.
 - The swipe test exercises release-only triggering, tap and short movement rejection, left and right direction, vertical excursion, and cancellation.
-- The visualizer test checks mode wrapping, idle movement, mode differentiation, bass and treble response, both quality profiles, and framebuffer guard regions and strides.
+- The visualizer test checks mode wrapping, idle movement, frequency response, palette interpolation, beat timing, framebuffer guard regions, and both quality profiles. It checks the radial margin under saturated input, kaleidoscope symmetry, aurora crest motion at 30 and 60 FPS, and morph contour winding and transition endpoints.
 - The render tool feeds deterministic synthetic audio through analysis and renders all five modes at 1024 × 600. It writes the final frame after 150 frames per mode and reports elapsed host draw time.
 
 For a GCC or Clang sanitizer run, configure a separate host build.
@@ -27,11 +27,12 @@ ctest --test-dir build-host-sanitized --output-on-failure
 
 | Validation | Result |
 | --- | --- |
-| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image approximately 350 KiB, within the 1 MiB app partition. |
-| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image approximately 322 KiB. |
+| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image approximately 359 KiB, within the 1 MiB app partition. |
+| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image approximately 331 KiB. |
 | Release host tests, GCC 15.2.0 | All three passed. |
-| Host AddressSanitizer and UndefinedBehaviorSanitizer, GCC 15.2.0 | All three passed. |
+| Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All three passed with strict compiler warnings. |
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
+| SDL3 desktop | Rebuilt the live visualizer with the refined modes. |
 | Physical-board validation | Pending. No CrowPanel serial device was available. |
 
 ## Desktop microphone check

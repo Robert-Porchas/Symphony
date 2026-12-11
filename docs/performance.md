@@ -17,7 +17,35 @@ Scanout can contend with CPU rendering and audio processing. The conservative bu
 
 The PDM mic's sensitivity, room noise pickup, and clipping point will determine the practical gain and gate settings. V2.0 codec gain and slot selection require their own acoustic characterization. Touch polling and the release filter add tens of milliseconds in addition to the frame wait. Verify actual swipe feel with the installed GT911 panel.
 
-Spectrum, Kaleidoscope, and Radial mostly use short geometric strokes and bounded fills. Aurora fills overlapping ribbon strips, and Morphing varies contour and fill density. Reduced quality lowers selected layer or segment counts. Profile each against the same source before adjusting CPU affinity, display timing, or the number of effects. Power and enclosure temperature need a sustained run at typical brightness and worst observed graphics and audio load.
+Spectrum, Kaleidoscope, and Radial mostly use short strokes and bounded fills. Aurora fills overlapping ribbon strips. Morphing reuses the current outline across nested layers. Reduced quality lowers selected layer or segment counts. Profile each against the same source before adjusting CPU affinity, display timing, or the number of effects. Power and enclosure temperature need a sustained run at typical brightness and worst observed graphics and audio load.
+
+## Visual tuning
+
+Each mode uses its own palette, with neighboring colors typically 9–13 seconds apart. The cycles keep running through silence. Rendering uses elapsed time, and there is one full-screen background pass per frame.
+
+| Mode | Tuning location | Starting values |
+| --- | --- | --- |
+| Spectrum Bars | `core/spectrum.cpp` | 60 s palette cycle. Adjust the normalized band floor and gain curve to balance weak tones against room noise. The local draw envelope uses 14 ms attack and 62 ms release, after the analyzer's 35 ms and 180 ms envelope. |
+| Geometric Kaleidoscope | `core/kaleidoscope.cpp` | 54 s palette cycle. The opening, hinge radius, and twist control the folded petals. Eight sectors in normal quality and six in reduced quality. |
+| Radial Spectrum | `core/radial.cpp` | 66 s palette cycle. Start with a 182 px base and 77 px maximum bar length at 1024 × 600. The renderer reserves a margin and tip clearance from the nearest actual edge. Adjust heart radius and the bass and mid envelopes together. |
+| Flowing Aurora | `core/aurora.cpp` | 58 s palette cycle. Separate envelopes smooth bass, midrange, treble, energy, and beats. The normal profile uses three 56-segment ribbons and the reduced profile uses two 32-segment ribbons. Tune large-wave and fold amplitudes before increasing segment count. |
+| Morphing Shapes | `core/morphing.cpp` and `core/morph_contour.hpp` | 63 s palette cycle. Each target holds for 3.4 s and then blends for 5 s. The target order is star, circle, heart, and star again. Normal uses 80 rays and reduced uses 40. Adjust reach and deformation while keeping the silhouettes readable. |
+
+The shared beat drive in `core/visual_detail.hpp` uses 55 ms rise and 245 ms decay constants. Check the spectral floor, maximum radial bar extension, aurora crest motion, and morph silhouette at low and high music levels on the physical display before retuning.
+
+## Host render benchmark
+
+These measurements cover drawing 1024 × 600 RGB565 frames on one Ryzen 5 4600H host core with GCC 15.2 and `-O3`. Each run used the normal profile with the same synthetic PCM and a 30 Hz simulation step. Each value is the median of seven run means with the two builds alternated. The first four modes ran for 300 frames each and Morphing for 810 frames. Timing covers CPU drawing and excludes audio processing, texture upload, and display scanout.
+
+| Mode | Before (`84c5660`) | Refined |
+| --- | ---: | ---: |
+| Spectrum Bars | 39.3 µs | 47.1 µs |
+| Geometric Kaleidoscope | 71.2 µs | 73.8 µs |
+| Radial Spectrum | 83.7 µs | 82.3 µs |
+| Flowing Aurora | 210.8 µs | 191.4 µs |
+| Morphing Shapes | 116.7 µs | 70.7 µs |
+
+Board draw time, scanout contention, and worst-case frame pacing remain to be measured.
 
 ## Serial benchmarks
 

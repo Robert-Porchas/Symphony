@@ -25,6 +25,12 @@ Touch has a priority-4 task with a 16 ms poll interval and two empty polls to es
 
 Serial instrumentation, when enabled, reports per-mode draw and presentation time, frame pacing, publication rate, DMA overruns, heap free and minimum, and remaining task stack. The scanout and artwork are independent of diagnostics.
 
+## Visual animation
+
+The renderer receives the same smoothed audio features on desktop and firmware. Each mode uses its own response curves. The animation layer allows the analyzer's band and energy tails to decay after the silence gate changes. It filters a sequenced beat into a bounded rise and release shared across modes. Aurora follows its own motion targets and advances the wave phase continuously. This addresses abrupt jumps from applying newly published features directly to the vertices.
+
+`core/visual_detail.hpp` holds the shared phase and envelope helpers, the periodic RGB palette interpolation, and the trigonometry table. The palette interpolates geometry colors before quantizing to RGB565. Each mode still paints one background per frame. The radial heart and morph target contours use fixed compile-time arrays. Morph contours share an origin and vertex rays so the interpolation preserves winding through a complete star, circle, and heart cycle.
+
 ## Desktop microphone and display
 
 The optional SDL3 target uses the default system recording device. SDL converts its stream to 32 kHz mono signed 16-bit PCM. The capture callback accumulates one analysis hop at a time and publishes the latest complete feature snapshot. The window thread copies that snapshot, then renders into an RGB565 streaming texture at up to 60 FPS, preserving the firmware canvas aspect ratio. Only this host target links SDL. [SDL recording stream](https://wiki.libsdl.org/SDL3/SDL_OpenAudioDeviceStream)

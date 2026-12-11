@@ -2,11 +2,13 @@
 
 Symphony turns ambient music into full-screen generative art on an ELECROW CrowPanel Advanced 7-inch ESP32-P4. It listens through the onboard microphone and analyzes audio in memory. The artwork fills the display and continues moving during quiet passages. Swipe left to advance or right to go back. The modes wrap in both directions, and taps leave the active mode alone.
 
-1. **Spectrum Bars** uses 48 logarithmic bands with animated peak accents.
-2. **Geometric Kaleidoscope** uses mirrored, rotating sectors and layered geometry.
-3. **Radial Spectrum** arranges the frequency bands around a bass-reactive center.
-4. **Flowing Aurora** animates layered ribbons with frequency-dependent movement.
-5. **Morphing Shapes** uses nested harmonic contours and is experimental pending board profiling.
+1. **Spectrum Bars** uses 48 logarithmic bands with evolving warm and cool gradients, fast attacks, and lingering peak accents.
+2. **Geometric Kaleidoscope** folds and twists mirrored petals around a shifting inner crown.
+3. **Radial Spectrum** places a wider circular spectrum around nested hearts that breathe with the bass.
+4. **Flowing Aurora** uses bass to swell light ribbons, mids to bend them, and treble to add fine ripples.
+5. **Morphing Shapes** blends nested star, circle, and heart contours, reaching a new shape every 8.4 seconds.
+
+Each mode has its own slow palette cycle and continues to animate in quiet passages. [Visual tuning and performance](docs/performance.md#visual-tuning)
 
 ## Hardware
 
@@ -55,7 +57,7 @@ ctest --test-dir build-host --output-on-failure
 
 The preview writes five RGB565-derived PPM images and reports host draw times using the same visualizers and synthetic audio pipeline as the firmware.
 
-To add a mode, define its state and `draw` method in `core/visualizer.*`, then add it to the mode variant and its ordered list of names. A mode receives the current shared audio features and frame delta. [Architecture](docs/architecture.md)
+To add a mode, define its state in `core/visualizer.hpp` and its `draw` method in a mode source file. Add the mode to the ordered registry and include the source in both CMake targets. A mode receives the latest audio features, elapsed time, frame delta, and beat envelope. [Architecture](docs/architecture.md)
 
 ## Live desktop visualizer
 

@@ -13,6 +13,8 @@ Symphony is a standalone audio-reactive art display for the 1024 × 600 ELECROW 
 - Prefer readable fixed-size objects and allocate buffers during initialization. Honor the peripheral's DMA and cache synchronization requirements. Keep frame ownership explicit.
 - Keep microphone processing ahead of optional rendering. Bound queues and waits. Keep interrupt work short, and preserve the audio producer's ability to run while the display waits for a frame boundary.
 - Favor clipped, cache-friendly RGB565 primitives, reusable geometry, and elapsed-time animation. Measure bandwidth and frame pacing on hardware before adding effects that require another full-screen pass.
+- Use the shared cyclic palette and elapsed-time helpers in `core/visual_detail.hpp`. Give each mode its own palette and response speeds. Feed beat pulses into bounded animation parameters and keep wave phases continuous across audio updates.
+- Compare normal and reduced rendering against a deterministic host baseline. Exercise loud input and unusual canvas sizes, and use physical-board profiling to verify timing and display margins.
 - Test the portable DSP, gestures, and mode rendering on the host. Build firmware with the pinned ESP-IDF and component versions. Mark testing as host, cross-build, or physical-board testing.
 - Review changes before committing. Make focused commits, preserve existing edits and history, and keep build outputs and generated local SDK configuration out of Git. Push only when asked.
 - Delegation is useful for independent research and disjoint implementation. Agree on interfaces and file ownership first, review the changes centrally, and integrate against the same build and tests.
