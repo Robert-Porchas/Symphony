@@ -1,105 +1,9 @@
 #include "visualizer.hpp"
-
-#include <algorithm>
-#include <cmath>
+#include "visual_detail.hpp"
 
 namespace symphony {
-namespace {
 
-constexpr int kSineSamples = 512;
-
-constexpr std::array<float, kSineSamples> make_sine_table() {
-    std::array<float, kSineSamples> values{};
-    constexpr int quarter = kSineSamples / 4;
-    for (int i = 0; i < kSineSamples; ++i) {
-        const int half = i % (2 * quarter);
-        const int step = half <= quarter ? half : 2 * quarter - half;
-        const float x = 1.570796327F * step / quarter;
-        const float x2 = x * x;
-        const float sine = x * (1.0F - x2 * (1.0F / 6.0F - x2 *
-            (1.0F / 120.0F - x2 * (1.0F / 5040.0F - x2 / 362880.0F))));
-        values[i] = i < 2 * quarter ? sine : -sine;
-    }
-    return values;
-}
-
-constexpr auto kSine = make_sine_table();
-
-float sin_turn(float turns) {
-    const float index = turns * kSineSamples;
-    int first = static_cast<int>(index);
-    if (index < static_cast<float>(first)) {
-        --first;
-    }
-    const float a = kSine[static_cast<unsigned>(first) & (kSineSamples - 1)];
-    const float b = kSine[static_cast<unsigned>(first + 1) & (kSineSamples - 1)];
-    return a + (b - a) * (index - first);
-}
-
-float cos_turn(float turns) {
-    return sin_turn(turns + 0.25F);
-}
-
-void advance(float& phase, float cycles_per_second, float dt) {
-    phase += cycles_per_second * dt;
-    if (phase >= 1.0F) {
-        phase -= 1.0F;
-    }
-}
-
-// Compose in landscape coordinates and preserve the proportions on smaller canvases.
-struct View {
-    explicit View(const Canvas& canvas)
-        : scale(std::min(canvas.width() / 1024.0F, canvas.height() / 600.0F)),
-          cx(canvas.width() * 0.5F), cy(canvas.height() * 0.5F) {}
-
-    int x(float offset) const { return static_cast<int>(cx + offset * scale + 0.5F); }
-    int y(float offset) const { return static_cast<int>(cy + offset * scale + 0.5F); }
-    int length(float value) const { return std::max(1, static_cast<int>(value * scale + 0.5F)); }
-    Point point(float dx, float dy) const { return {x(dx), y(dy)}; }
-
-    Point polar(float turns, float radius, float aspect = 1.0F) const {
-        return point(cos_turn(turns) * radius, sin_turn(turns) * radius * aspect);
-    }
-
-    float scale;
-    float cx;
-    float cy;
-};
-
-template <typename Sample>
-void contour(Canvas& canvas, int count, Color color, const Sample& sample) {
-    const Point origin = sample(0.0F);
-    Point previous = origin;
-    for (int i = 1; i < count; ++i) {
-        const Point next = sample(static_cast<float>(i) / count);
-        canvas.line(previous, next, color);
-        previous = next;
-    }
-    canvas.line(previous, origin, color);
-}
-
-void orbit(Canvas& canvas, const View& view, int segments, float radius, Color color) {
-    contour(canvas, segments, color, [&](float t) { return view.polar(t, radius); });
-}
-
-void stars(Canvas& canvas, const View& view, float phase, Color dim, Color bright, int count) {
-    uint32_t seed = 0x7ad1e087U;
-    for (int i = 0; i < count; ++i) {
-        seed = seed * 1664525U + 1013904223U;
-        const float x = static_cast<float>((seed >> 16U) % 1000) - 500.0F;
-        seed = seed * 1664525U + 1013904223U;
-        const float y = static_cast<float>((seed >> 16U) % 572) - 286.0F;
-        const float light = 0.30F + 0.27F * cos_turn(phase + i * 0.13F);
-        canvas.pixel(view.point(x, y), mix(dim, bright, light));
-    }
-}
-
-float music(const AudioFeatures& audio, float value) {
-    return audio.silence ? 0.0F : std::clamp(value, 0.0F, 1.0F);
-}
-
-}  // namespace
+using namespace visual;
 
 const std::array<VisualizerEngine::ModeDefinition, VisualizerEngine::mode_count()>
     VisualizerEngine::definitions_{{
@@ -120,6 +24,7 @@ bool VisualizerEngine::activate(int index) {
     }
     if (index != active_mode()) {
         definitions_[index].reset(mode_);
+        time_ = 0.0;
     }
     return true;
 }
@@ -132,14 +37,14 @@ int VisualizerEngine::navigate(int direction) {
 
 void VisualizerEngine::render(Canvas& canvas, const AudioFeatures& audio, float dt) {
     dt = std::clamp(dt, 0.0F, 0.25F);
-    pulse_ *= std::exp(-dt * 4.6F);
     if (audio.beat_sequence != last_beat_) {
         last_beat_ = audio.beat_sequence;
         if (!audio.silence) {
-            pulse_ = std::max(pulse_, 0.55F + 0.45F * music(audio, audio.onset));
+            beat_.trigger(0.55F + 0.45F * level(audio.onset));
         }
     }
-    const Frame frame{canvas, audio, dt, pulse_, quality_};
+    time_ += dt;
+    const Frame frame{canvas, audio, dt, beat_.advance(dt), time_, quality_};
     std::visit([&](auto& mode) { mode.draw(frame); }, mode_);
 }
 
@@ -168,8 +73,8 @@ void VisualizerEngine::Spectrum::draw(const Frame& frame) {
     constexpr int count = static_cast<int>(kAudioBands);
     const float attack = 1.0F - std::exp(-frame.dt * 29.0F);
     const float release = 1.0F - std::exp(-frame.dt * 8.0F);
-    const float bass = music(frame.audio, frame.audio.bass);
-    const float treble = music(frame.audio, frame.audio.treble);
+    const float bass = level(frame.audio.bass);
+    const float treble = level(frame.audio.treble);
     const int bar_width = view.length(12.0F);
     const int gap = view.length(3.0F);
     const int tip = view.length(1.8F);
@@ -177,7 +82,7 @@ void VisualizerEngine::Spectrum::draw(const Frame& frame) {
     for (int i = 0; i < count; ++i) {
         const float band = static_cast<float>(i) / (count - 1);
         const float idle = 0.015F + 0.026F * (0.5F + 0.5F * cos_turn(phase + band * 1.3F));
-        const float audible = music(frame.audio, frame.audio.bands[i]);
+        const float audible = level(frame.audio.bands[i]);
         const float target = idle + (0.90F + 0.07F * bass * (1.0F - band)) * audible;
         const float speed = target > heights[i] ? attack : release;
         heights[i] += (target - heights[i]) * speed;
@@ -209,9 +114,9 @@ void VisualizerEngine::Spectrum::draw(const Frame& frame) {
 void VisualizerEngine::Radial::draw(const Frame& frame) {
     auto& canvas = frame.canvas;
     const View view(canvas);
-    const float bass = music(frame.audio, frame.audio.bass);
-    const float mid = music(frame.audio, frame.audio.mid);
-    const float treble = music(frame.audio, frame.audio.treble);
+    const float bass = level(frame.audio.bass);
+    const float mid = level(frame.audio.mid);
+    const float treble = level(frame.audio.treble);
     advance(rotation, 0.017F + 0.013F * mid, frame.dt);
     advance(drift, 0.16F + 0.025F * bass, frame.dt);
 
@@ -235,7 +140,7 @@ void VisualizerEngine::Radial::draw(const Frame& frame) {
 
     for (std::size_t i = 0; i < kAudioBands; ++i) {
         const float band = static_cast<float>(i) / kAudioBands;
-        const float audible = music(frame.audio, frame.audio.bands[i]);
+        const float audible = level(frame.audio.bands[i]);
         const float end = base + 8.0F + 71.0F * audible + 3.0F * cos_turn(drift + band * 3.0F);
         const Color hue = mix(blue, gold, 0.5F + 0.5F * sin_turn(band + drift));
         const Color stem = mix(glow, hue, 0.64F + 0.32F * audible);
@@ -274,9 +179,9 @@ void VisualizerEngine::Radial::draw(const Frame& frame) {
 void VisualizerEngine::Kaleidoscope::draw(const Frame& frame) {
     auto& canvas = frame.canvas;
     const View view(canvas);
-    const float bass = music(frame.audio, frame.audio.bass);
-    const float mid = music(frame.audio, frame.audio.mid);
-    const float treble = music(frame.audio, frame.audio.treble);
+    const float bass = level(frame.audio.bass);
+    const float mid = level(frame.audio.mid);
+    const float treble = level(frame.audio.treble);
     advance(rotation, 0.025F + 0.012F * bass, frame.dt);
     advance(drift, 0.135F + 0.018F * mid, frame.dt);
 
@@ -341,9 +246,9 @@ void VisualizerEngine::Kaleidoscope::draw(const Frame& frame) {
 void VisualizerEngine::Aurora::draw(const Frame& frame) {
     auto& canvas = frame.canvas;
     const View view(canvas);
-    const float bass = music(frame.audio, frame.audio.bass);
-    const float mid = music(frame.audio, frame.audio.mid);
-    const float treble = music(frame.audio, frame.audio.treble);
+    const float bass = level(frame.audio.bass);
+    const float mid = level(frame.audio.mid);
+    const float treble = level(frame.audio.treble);
     advance(drift, 0.075F + 0.022F * bass + 0.028F * frame.pulse, frame.dt);
     advance(shimmer, 0.125F + 0.035F * treble, frame.dt);
 
@@ -413,9 +318,9 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
 void VisualizerEngine::Morphing::draw(const Frame& frame) {
     auto& canvas = frame.canvas;
     const View view(canvas);
-    const float bass = music(frame.audio, frame.audio.bass);
-    const float mid = music(frame.audio, frame.audio.mid);
-    const float treble = music(frame.audio, frame.audio.treble);
+    const float bass = level(frame.audio.bass);
+    const float mid = level(frame.audio.mid);
+    const float treble = level(frame.audio.treble);
     advance(rotation, 0.026F + 0.018F * mid, frame.dt);
     advance(morph, 0.086F + 0.019F * bass, frame.dt);
 

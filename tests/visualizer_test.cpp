@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -17,6 +18,39 @@ constexpr int kStride = kWidth + 5;
 constexpr uint16_t kGuard = 0x59a6;
 constexpr std::size_t kGuardSpace = kStride;
 constexpr float kFrameSeconds = 1.0f / 30.0f;
+
+void verify_animation()
+{
+    using namespace symphony::visual;
+    constexpr std::array<uint32_t, 4> colors{0xff0000, 0x00ff00, 0x0000ff, 0x000000};
+    assert(palette(colors, 0.00F) == rgb(255, 0, 0));
+    assert(palette(colors, 0.25F) == rgb(0, 255, 0));
+    assert(palette(colors, 0.125F) == rgb(128, 128, 0));
+    assert(palette(colors, -0.125F) == palette(colors, 0.875F));
+    assert(palette(colors, 1.23F) == palette(colors, 0.23F));
+
+    const float first = follow(0.0F, 1.0F, 0.04F, 0.025F, 0.24F);
+    const float split = follow(follow(0.0F, 1.0F, 0.02F, 0.025F, 0.24F),
+                               1.0F, 0.02F, 0.025F, 0.24F);
+    assert(std::abs(first - split) < 0.00001F);
+    assert(first > 0.75F && first < 1.0F);
+    assert(follow(first, 0.0F, 0.04F, 0.025F, 0.24F) > 0.65F);
+
+    BeatEnvelope pulse;
+    pulse.trigger(1.0F);
+    assert(pulse.advance(0.0F) == 0.0F);
+    assert(pulse.advance(0.005F) < 0.10F);
+    const float strength = pulse.advance(0.095F);
+    assert(strength > 0.60F && strength < 0.70F);
+
+    BeatEnvelope split_pulse;
+    split_pulse.trigger(1.0F);
+    for (int i = 0; i < 9; ++i) {
+        split_pulse.advance(0.01F);
+    }
+    assert(std::abs(strength - split_pulse.advance(0.01F)) < 0.00001F);
+    assert(pulse.advance(0.8F) < 0.04F);
+}
 
 void verify_modes(VisualQuality quality)
 {
@@ -80,6 +114,7 @@ void verify_modes(VisualQuality quality)
 
 int main()
 {
+    verify_animation();
     VisualizerEngine engine;
     assert(engine.active_mode() == 0);
     assert(engine.navigate(-1) == engine.mode_count() - 1);

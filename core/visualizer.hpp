@@ -2,6 +2,7 @@
 
 #include "audio.hpp"
 #include "renderer.hpp"
+#include "visual_detail.hpp"
 
 #include <array>
 #include <variant>
@@ -27,6 +28,7 @@ private:
         const AudioFeatures& audio;
         float dt;
         float pulse;
+        double time;
         VisualQuality quality;
     };
 
@@ -40,24 +42,38 @@ private:
     struct Radial {
         float rotation = 0.0F;
         float drift = 0.0F;
+        float bass_motion = 0.0F;
+        float mid_motion = 0.0F;
         void draw(const Frame& frame);
     };
 
     struct Kaleidoscope {
         float rotation = 0.0F;
         float drift = 0.0F;
+        float bass = 0.0F;
+        float mid = 0.0F;
+        float treble = 0.0F;
         void draw(const Frame& frame);
     };
 
     struct Aurora {
         float drift = 0.0F;
         float shimmer = 0.0F;
+        float bass = 0.0F;
+        float mid = 0.0F;
+        float treble = 0.0F;
+        float energy = 0.0F;
+        float beat = 0.0F;
         void draw(const Frame& frame);
     };
 
     struct Morphing {
         float rotation = 0.0F;
         float morph = 0.0F;
+        float deformation = 0.0F;
+        float bass = 0.0F;
+        float mid = 0.0F;
+        float treble = 0.0F;
         void draw(const Frame& frame);
     };
 
@@ -71,7 +87,8 @@ private:
     Modes mode_{Spectrum{}};
     VisualQuality quality_;
     uint32_t last_beat_ = 0;
-    float pulse_ = 0.0F;
+    double time_ = 0.0;
+    visual::BeatEnvelope beat_;
 };
 
 }  // namespace symphony
