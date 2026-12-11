@@ -69,7 +69,6 @@ private:
 
     struct Morphing {
         float rotation = 0.0F;
-        float morph = 0.0F;
         float deformation = 0.0F;
         float bass = 0.0F;
         float mid = 0.0F;

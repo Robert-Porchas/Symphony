@@ -1,3 +1,4 @@
+#include "morph_contour.hpp"
 #include "visualizer.hpp"
 
 #include <algorithm>
@@ -132,6 +133,99 @@ void verify_kaleidoscope_symmetry(VisualQuality quality)
     assert(100 * matches > 97 * foreground);
 }
 
+void verify_morph_sequence()
+{
+    using namespace symphony::visual::morph_contour;
+    assert(sample(0.0).from == Shape::Star && sample(kHoldSeconds).blend == 0.0F);
+    const Moment halfway = sample(kHoldSeconds + kTransitionSeconds / 2.0);
+    assert(halfway.from == Shape::Star && halfway.to == Shape::Circle);
+    assert(std::abs(halfway.blend - 0.5F) < 0.00001F);
+    assert(sample(kShapeSeconds + 0.1).from == Shape::Circle);
+    assert(sample(2 * kShapeSeconds + 0.1).from == Shape::Heart);
+    assert(sample(kLoopSeconds + 0.1).from == Shape::Star);
+
+    assert(base_vertex(Shape::Star, 0).y < -0.99F);
+    assert(base_vertex(Shape::Star, kVertexCount / 10).y > -0.42F);
+    assert(base_vertex(Shape::Heart, 0).y > -0.52F);
+    assert(base_vertex(Shape::Heart, kVertexCount / 2).y > 0.95F);
+
+    for (const double boundary : {kShapeSeconds, 2 * kShapeSeconds, kLoopSeconds}) {
+        const auto before = sample(boundary - 0.005);
+        const auto after = sample(boundary + 0.005);
+        for (std::size_t i = 0; i < kVertexCount; ++i) {
+            const auto a = vertex(before, i);
+            const auto b = vertex(after, i);
+            assert(std::abs(a.x - b.x) + std::abs(a.y - b.y) < 0.0001F);
+        }
+    }
+
+    // Ordered rays and positive radii preserve winding across the entire loop.
+    for (int step = 0; step <= 150; ++step) {
+        const Moment moment = sample(step * kLoopSeconds / 150.0);
+        for (std::size_t i = 0; i < kVertexCount; ++i) {
+            const auto a = vertex(moment, i);
+            const auto b = vertex(moment, (i + 1) % kVertexCount);
+            assert(a.x * b.y - a.y * b.x > 0.005F);
+        }
+    }
+}
+
+void verify_aurora_motion()
+{
+    constexpr int width = 1024;
+    constexpr int height = 600;
+    std::vector<uint16_t> pixels(width * height);
+    Canvas canvas(pixels.data(), width, height);
+    const AudioFeatures silence;
+    const auto crests_after = [&](const AudioFeatures& input, int rate, int idle, int active) {
+        VisualizerEngine engine;
+        assert(engine.activate(3));
+        const float dt = 1.0F / rate;
+        for (int frame = 0; frame < idle; ++frame) {
+            engine.render(canvas, silence, dt);
+        }
+        for (int frame = 0; frame < active; ++frame) {
+            engine.render(canvas, input, dt);
+        }
+        std::array<int, 25> crests{};
+        for (std::size_t i = 0; i < crests.size(); ++i) {
+            const int x = 20 + 40 * static_cast<int>(i);
+            int y = 0;
+            while (y < height && ((pixels[y * width + x] >> 5) & 63U) < 28U) {
+                ++y;
+            }
+            assert(y < height);
+            crests[i] = y;
+        }
+        return crests;
+    };
+    const auto displacement = [](const auto& a, const auto& b) {
+        int largest = 0;
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            largest = std::max(largest, std::abs(a[i] - b[i]));
+        }
+        return largest;
+    };
+
+    AudioFeatures onset;
+    onset.silence = false;
+    onset.beat_sequence = 1;
+    onset.onset = 1.0F;
+    assert(displacement(crests_after(silence, 30, 30, 1), crests_after(onset, 30, 30, 1)) <= 3);
+    const int pulse = displacement(crests_after(silence, 30, 30, 8), crests_after(onset, 30, 30, 8));
+    assert(pulse >= 3 && pulse <= 12);
+
+    AudioFeatures loud;
+    loud.silence = false;
+    loud.bass = 1.0F;
+    loud.mid = 0.6F;
+    loud.treble = 0.7F;
+    loud.energy = 0.85F;
+    const auto crest_30 = crests_after(loud, 30, 0, 60);
+    assert(displacement(crest_30, crests_after(silence, 30, 0, 60)) > 35);
+    assert(displacement(crest_30, crests_after(loud, 60, 0, 120)) <= 3);
+}
+
 void verify_modes(VisualQuality quality)
 {
     std::vector<uint16_t> storage(kStride * kHeight + 2 * kGuardSpace, kGuard);
@@ -198,6 +292,8 @@ int main()
     verify_radial_margin();
     verify_kaleidoscope_symmetry(VisualQuality::Normal);
     verify_kaleidoscope_symmetry(VisualQuality::Reduced);
+    verify_morph_sequence();
+    verify_aurora_motion();
     VisualizerEngine engine;
     assert(engine.active_mode() == 0);
     assert(engine.navigate(-1) == engine.mode_count() - 1);
