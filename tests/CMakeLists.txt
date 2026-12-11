@@ -6,7 +6,7 @@ enable_testing()
 add_library(symphony_core STATIC
     ../core/audio.cpp ../core/synthetic.cpp
     ../core/renderer.cpp ../core/visualizer.cpp
-    ../core/spectrum.cpp ../core/radial.cpp
+    ../core/spectrum.cpp ../core/radial.cpp ../core/kaleidoscope.cpp
 )
 target_compile_features(symphony_core PUBLIC cxx_std_17)
 target_include_directories(symphony_core PUBLIC ../core)

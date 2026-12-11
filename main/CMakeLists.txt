@@ -1,7 +1,7 @@
 idf_component_register(
     SRCS "app_main.cpp" "../core/audio.cpp" "../core/synthetic.cpp"
          "../core/renderer.cpp" "../core/visualizer.cpp"
-         "../core/spectrum.cpp" "../core/radial.cpp"
+         "../core/spectrum.cpp" "../core/radial.cpp" "../core/kaleidoscope.cpp"
     PRIV_INCLUDE_DIRS "../core"
     PRIV_REQUIRES board esp_timer
 )

@@ -92,6 +92,46 @@ void verify_radial_margin()
     assert(extended > 400);
 }
 
+void verify_kaleidoscope_symmetry(VisualQuality quality)
+{
+    std::vector<uint16_t> pixels(kWidth * kHeight);
+    Canvas canvas(pixels.data(), kWidth, kHeight);
+    VisualizerEngine engine(quality);
+    assert(engine.activate(1));
+    AudioFeatures mixed;
+    mixed.bass = 0.8F;
+    mixed.mid = 0.65F;
+    mixed.treble = 0.45F;
+    mixed.silence = false;
+    for (int frame = 0; frame < 67; ++frame) {
+        engine.render(canvas, mixed, kFrameSeconds);
+    }
+
+    const auto bright = [&](int x, int y) { return (pixels[y * kWidth + x] >> 11) >= 9; };
+    int foreground = 0;
+    int matches = 0;
+    for (int y = 2; y < kHeight - 2; ++y) {
+        for (int x = 2; x < kWidth - 2; ++x) {
+            if (!bright(x, y)) {
+                continue;
+            }
+            ++foreground;
+            // Opposite sectors share geometry. Allow one pixel of raster rounding.
+            const int opposite_x = kWidth - x;
+            const int opposite_y = kHeight - y;
+            bool found = false;
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    found = found || bright(opposite_x + dx, opposite_y + dy);
+                }
+            }
+            matches += found;
+        }
+    }
+    assert(foreground > 1000);
+    assert(100 * matches > 97 * foreground);
+}
+
 void verify_modes(VisualQuality quality)
 {
     std::vector<uint16_t> storage(kStride * kHeight + 2 * kGuardSpace, kGuard);
@@ -156,6 +196,8 @@ int main()
 {
     verify_animation();
     verify_radial_margin();
+    verify_kaleidoscope_symmetry(VisualQuality::Normal);
+    verify_kaleidoscope_symmetry(VisualQuality::Reduced);
     VisualizerEngine engine;
     assert(engine.active_mode() == 0);
     assert(engine.navigate(-1) == engine.mode_count() - 1);
