@@ -146,6 +146,47 @@ constexpr Vec2 heart_curve(float turns) {
     return {sine * sine * sine, -(y + 2.5F) / 15.0F};
 }
 
+// Distances are fractions of a path. Eight slots cover a 950 ms crossing
+// plus its trailing edge at the analyzer's shortest beat interval (145 ms).
+class PulseTrain {
+public:
+    void advance(float dt, float strike, float crossing_seconds) {
+        for (auto& wave : waves_) {
+            if (wave.strength > 0.0F) {
+                wave.position += dt / crossing_seconds;
+                if (wave.position >= 1.25F) {
+                    wave.strength = 0.0F;
+                }
+            }
+        }
+        if (strike > 0.0F) {
+            waves_[next_] = {0.0F, level(strike)};
+            next_ = (next_ + 1) % waves_.size();
+        }
+    }
+
+    // Use the brighter wave where two fronts overlap. The trailing edge
+    // continues beyond the endpoint so even the last sample fades smoothly.
+    float sample(float distance, float half_width) const {
+        float light = 0.0F;
+        for (const auto& wave : waves_) {
+            const float delta = std::abs(distance - wave.position);
+            if (wave.strength > 0.0F && delta < half_width) {
+                light = std::max(light, wave.strength * smoothstep(1.0F - delta / half_width));
+            }
+        }
+        return light;
+    }
+
+private:
+    struct Wave {
+        float position;
+        float strength;
+    };
+    std::array<Wave, 8> waves_{};
+    std::size_t next_ = 0;
+};
+
 class BeatEnvelope {
 public:
     void trigger(float strength) {

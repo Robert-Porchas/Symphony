@@ -9,24 +9,16 @@ namespace {
 
 using namespace visual;
 
-constexpr std::array<uint32_t, 6> kPetalColors{
-    0xd54678, 0xde5951, 0xed9a4c, 0xfbc178, 0xc96c9e, 0xa35ab9,
+constexpr std::array<uint32_t, 6> kLightColors{
+    0xe34dff, 0xff477f, 0xff9544, 0xffd94b, 0x8aff60, 0x42ffd9,
 };
-constexpr std::array<uint32_t, 6> kCrownColors{
-    0xbb81db, 0xe590b8, 0xf49e82, 0xffde9e, 0xe195aa, 0xc791dc,
+constexpr std::array<uint32_t, 6> kComplementColors{
+    0x42ffdf, 0x49cbff, 0x7869ff, 0xa95fff, 0xe15bff, 0xff568f,
 };
 
-Vec2 radial(float turns, float radius) {
-    return {cos_turn(turns) * radius, sin_turn(turns) * radius};
-}
-
-Point transform(const View& view, Vec2 axis, Vec2 vertex, float reflection = 1.0F) {
-    const float side = reflection * vertex.y;
-    return view.point(axis.x * vertex.x - axis.y * side, axis.y * vertex.x + axis.x * side);
-}
-
-Vec2 between(Vec2 start, Vec2 end, float amount) {
-    return {start.x + (end.x - start.x) * amount, start.y + (end.y - start.y) * amount};
+Point along(Point a, Point b, float amount) {
+    return {a.x + static_cast<int>((b.x - a.x) * amount),
+            a.y + static_cast<int>((b.y - a.y) * amount)};
 }
 
 }  // namespace
@@ -34,104 +26,110 @@ Vec2 between(Vec2 start, Vec2 end, float amount) {
 void VisualizerEngine::Kaleidoscope::draw(const Frame& frame) {
     auto& canvas = frame.canvas;
     const View view(canvas);
-    bass = follow(bass, level(frame.audio.bass), frame.dt, 0.13F, 0.42F);
-    mid = follow(mid, level(frame.audio.mid), frame.dt, 0.19F, 0.48F);
-    treble = follow(treble, level(frame.audio.treble), frame.dt, 0.07F, 0.31F);
-    advance(rotation, 0.018F + 0.006F * mid, frame.dt);
-    advance(drift, 0.106F + 0.044F * mid + 0.021F * frame.pulse, frame.dt);
+    bass = follow(bass, level(frame.audio.bass), frame.dt, 0.045F, 0.29F);
+    mid = follow(mid, level(frame.audio.mid), frame.dt, 0.085F, 0.39F);
+    treble = follow(treble, level(frame.audio.treble), frame.dt, 0.040F, 0.23F);
+    advance(rotation, 0.021F + 0.034F * mid, frame.dt);
+    advance(inner_phase, 0.034F + 0.046F * mid, frame.dt);
+    advance(fold_phase, 0.105F + 0.13F * bass + 0.17F * frame.pulse, frame.dt);
+    advance(drift, 0.11F + 0.12F * mid + 0.17F * treble, frame.dt);
 
-    constexpr Color night = rgb(11, 5, 16);
-    constexpr Color glow = rgb(32, 12, 29);
-    constexpr Color cream = rgb(255, 230, 184);
-    canvas.background(night, glow, night);
+    constexpr Color night = rgb(7, 4, 19);
+    constexpr Color shadow = rgb(21, 10, 39);
+    constexpr Color white = rgb(221, 249, 255);
+    canvas.background(night, shadow, night);
 
     constexpr double cycle_seconds = 54.0;
     const float phase = static_cast<float>(std::fmod(frame.time, cycle_seconds) / cycle_seconds);
-    const Color petal = palette(kPetalColors, phase);
-    const Color crown = palette(kCrownColors, phase);
     const bool detailed = frame.quality == VisualQuality::Normal;
-    const int sectors = detailed ? 8 : 6;
+    constexpr int max_sectors = 8;
+    const int sectors = detailed ? max_sectors : 6;
     const float sector = 1.0F / sectors;
 
-    const float opening = level(0.41F + 0.27F * sin_turn(drift - 0.10F) +
-                                0.25F * bass + 0.12F * frame.pulse);
-    const float twist = (0.082F + 0.22F * mid) * sin_turn(drift + 0.21F);
-    const float reach = 197.0F + 22.0F * bass + 15.0F * opening;
-    const float root_radius = 36.0F + 20.0F * opening;
-    const float hinge_radius = 138.0F - 52.0F * opening + 22.0F * twist;
-    const float tip_radius = reach - 22.0F + 28.0F * opening - 62.0F * twist * twist;
-    const Vec2 shoulder = radial(sector * (0.13F + 0.23F * opening - 0.12F * twist),
-                                 reach * 0.63F + 14.0F * twist);
-    const Vec2 fork = radial(sector * (0.29F - 0.18F * opening + 0.20F * twist),
-                             reach - 29.0F * opening + 9.0F * twist);
-    const Vec2 fold_midpoint = between(shoulder, fork, 0.48F);
-    const Vec2 etch_start = between({hinge_radius, 0.0F}, fold_midpoint, 0.55F);
-    const Vec2 etch_end = between(etch_start, fork, 0.23F + 0.28F * treble);
+    const float breathing = 0.5F + 0.5F * sin_turn(fold_phase);
+    const float opening = level(0.46F * breathing + 0.40F * bass + 0.54F * frame.pulse);
+    const float twist = (0.11F + 0.29F * mid) * sin_turn(fold_phase + 0.22F);
+    const float root_radius = 72.0F + 25.0F * opening;
+    const float valley_radius = 201.0F - 63.0F * opening;
+    const float ridge_radius = 115.0F + 48.0F * (1.0F - opening);
+    const float tip_radius = 202.0F + 63.0F * opening;
+    const Point center = view.point(0.0F, 0.0F);
 
-    const Color shoulder_face = mix(glow, petal, 0.48F + 0.14F * opening);
-    const Color open_face = mix(glow, petal, 0.76F + 0.18F * opening);
-    const Color tucked_face = mix(glow, petal, 0.37F + 0.29F * (1.0F - opening));
-    const Color edge = mix(petal, cream, 0.17F + 0.23F * opening);
-    const Color crease = mix(glow, petal, 0.80F);
-    const Color engraving = mix(petal, cream, 0.32F + 0.49F * treble + 0.12F * frame.pulse);
-    const Color seed = mix(glow, crown, 0.32F + 0.49F * treble);
-    const float seed_radius = 246.0F + 10.0F * opening;
-
-    // Mirror a single articulated petal, then rotate it into each sector.
-    // The hinge slides toward the center as the shoulder opens, exposing the light face.
+    // Neighbors use the same vertices on both rings. Moving a valley
+    // pulls both adjacent wedges and keeps the sheet connected as it folds.
+    std::array<Point, max_sectors> roots{};
+    std::array<Point, max_sectors> valleys{};
     for (int i = 0; i < sectors; ++i) {
-        const float turn = rotation + (i + 0.30F * twist) * sector;
-        const Vec2 axis = radial(turn, 1.0F);
-        const Point root = transform(view, axis, {root_radius, 0.0F});
-        const Point hinge = transform(view, axis, {hinge_radius, 0.0F});
-        const Point tip = transform(view, axis, {tip_radius, 0.0F});
-        for (float side : {-1.0F, 1.0F}) {
-            const Point wing = transform(view, axis, shoulder, side);
-            const Point corner = transform(view, axis, fork, side);
-            canvas.triangle(root, wing, hinge, shoulder_face);
-            canvas.triangle(hinge, wing, corner, open_face);
-            canvas.triangle(hinge, corner, tip, tucked_face);
-            canvas.line(root, wing, crease);
-            canvas.line(wing, corner, edge);
-            canvas.line(corner, tip, edge);
-            canvas.line(wing, hinge, crease);
-            if (detailed) {
-                canvas.line(transform(view, axis, etch_start, side),
-                            transform(view, axis, etch_end, side), engraving);
-            }
-        }
-        canvas.line(hinge, tip, crease);
+        const float angle = rotation + i * sector;
+        roots[i] = view.polar(angle + sector * twist * 0.67F, root_radius);
+        valleys[i] = view.polar(angle - sector * twist * 0.28F, valley_radius);
+    }
 
-        const Vec2 gap = radial(turn + 0.5F * sector, 1.0F);
-        const Point seed_tip = transform(view, gap, {seed_radius + 9.0F + 7.0F * treble, 0.0F});
-        const Point seed_root = transform(view, gap, {seed_radius - 6.0F, 0.0F});
-        for (float side : {-1.0F, 1.0F}) {
-            const Point seed_wing = transform(view, gap, {seed_radius, 3.0F + 4.0F * treble}, side);
-            canvas.line(seed_root, seed_wing, seed);
-            canvas.line(seed_wing, seed_tip, seed);
+    // Two repetitions carry color around the folds and preserve the opposing pairs.
+    for (int i = 0; i < sectors; ++i) {
+        const int next = (i + 1) % sectors;
+        const float position = i * sector;
+        const float turn = rotation + position;
+        const float wave = 0.5F + 0.5F * cos_turn(2.0F * position - drift);
+        const Color hot = palette(kLightColors, phase + 0.17F * wave);
+        const Color cool = palette(kComplementColors, phase + 0.17F * (1.0F - wave));
+        const Color light = mix(shadow, hot, 0.60F + 0.32F * wave);
+        const Color dark = mix(shadow, cool, 0.28F + 0.21F * (1.0F - wave));
+        const Color edge = mix(mix(hot, cool, wave), white, 0.16F + 0.32F * opening);
+
+        const Point root = roots[i];
+        const Point right_root = roots[next];
+        const Point valley = valleys[i];
+        const Point right_valley = valleys[next];
+        const Point ridge = view.polar(turn + sector * (0.50F + 0.61F * twist), ridge_radius);
+        const Point tip = view.polar(turn + sector * (0.50F - 0.44F * twist), tip_radius);
+        canvas.triangle(center, root, right_root, dark);
+        canvas.triangle(root, right_root, ridge, mix(dark, light, 0.34F + 0.31F * opening));
+        canvas.triangle(root, valley, ridge, dark);
+        canvas.triangle(right_root, ridge, right_valley, light);
+        canvas.triangle(valley, tip, ridge, light);
+        canvas.triangle(ridge, tip, right_valley, mix(dark, cool, 0.29F + 0.31F * opening));
+        canvas.line(ridge, tip, edge);
+        canvas.line(valley, tip, edge);
+        canvas.line(tip, right_valley, dark);
+        canvas.line(root, valley, dark);
+        if (detailed) {
+            // Nested pleats follow the two hinge lines as the sheet opens.
+            const float depth = 0.23F + 0.52F * opening;
+            const Point apex = along(ridge, tip, depth);
+            canvas.line(along(ridge, valley, depth), apex, edge);
+            canvas.line(apex, along(ridge, right_valley, depth), cool);
+        }
+
+        const Color accent = mix(cool, white, 0.16F + treble * (0.42F + 0.28F * wave));
+        const float glint_turn = turn + sector * (0.17F - 0.27F * twist);
+        const float glint_radius = tip_radius + 8.0F + 9.0F * treble;
+        const Point glint = view.polar(glint_turn, glint_radius);
+        const Point spark = view.polar(glint_turn + sector * (0.06F + 0.07F * treble),
+                                       glint_radius - 8.0F - 9.0F * treble);
+        canvas.line(glint, spark, accent);
+        if (detailed) {
+            const Point start = along(ridge, tip, 0.26F + 0.42F * wave);
+            canvas.line(start, along(start, right_valley, 0.13F + 0.40F * treble), accent);
         }
     }
 
-    // The inner crown shifts against the outer petals while its own wedge opens.
-    const float unroll = 0.5F + 0.5F * cos_turn(drift + 0.37F);
-    const float inner_turn = rotation - sector * (0.27F + 0.86F * twist);
-    const float inner_root = 16.0F + 8.0F * bass;
-    const float inner_tip = 75.0F + 21.0F * unroll + 18.0F * mid;
-    const Vec2 inner_wing = radial(sector * (0.40F - 0.19F * unroll), 47.0F + 10.0F * bass);
-    const Color inner_face = mix(glow, crown, 0.59F + 0.16F * unroll);
-    const Color inner_edge = mix(crown, cream, 0.29F + 0.17F * frame.pulse);
-    const Color inner_ridge = mix(glow, crown, 0.44F);
+    // The center turns against the larger sheet and folds in the opposite
+    // direction so an open outer fold exposes a tighter inner crease.
+    const float inner_radius = 61.0F + 67.0F * (1.0F - opening);
+    const float inner_turn = -inner_phase + sector * twist;
     for (int i = 0; i < sectors; ++i) {
-        const Vec2 axis = radial(inner_turn + i * sector, 1.0F);
-        const Point root = transform(view, axis, {inner_root, 0.0F});
-        const Point tip = transform(view, axis, {inner_tip, 0.0F});
-        const Point left = transform(view, axis, inner_wing, -1.0F);
-        const Point right = transform(view, axis, inner_wing);
-        canvas.triangle(root, left, tip, inner_face);
-        canvas.triangle(root, right, tip, inner_face);
-        canvas.line(left, tip, inner_edge);
-        canvas.line(right, tip, inner_edge);
-        canvas.line(root, tip, inner_ridge);
+        const float position = i * sector;
+        const float turn = inner_turn + position;
+        const float wave = 0.5F + 0.5F * cos_turn(2.0F * position + drift + 0.25F);
+        const Color light = palette(kComplementColors, phase + 0.15F * wave);
+        const Color dark = mix(shadow, light, 0.22F + 0.29F * wave);
+        const Point tip = view.polar(turn, inner_radius);
+        const Point left = view.polar(turn - sector * 0.5F, inner_radius * (0.38F + 0.36F * opening));
+        const Point right = view.polar(turn + sector * 0.5F, inner_radius * (0.38F + 0.36F * opening));
+        canvas.triangle(center, left, tip, mix(dark, light, 0.60F + 0.29F * wave));
+        canvas.triangle(center, tip, right, dark);
+        canvas.line(tip, right, mix(light, white, 0.22F + 0.27F * treble));
     }
 }
 

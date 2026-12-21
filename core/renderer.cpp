@@ -109,6 +109,42 @@ void Canvas::line(Point first, Point last, Color color) {
     }
 }
 
+// Trace the core and its two dim neighbors in one walk. Choose the
+// minor axis for the fringe to keep steep and shallow strokes equally lit.
+void Canvas::neon_line(Point first, Point last, Color core, Color fringe) {
+    const auto inset = [&](Point p) {
+        return p.x > 0 && p.x < width_ - 1 && p.y > 0 && p.y < height_ - 1;
+    };
+    if (!inset(first) || !inset(last)) {
+        line(first, last, core);
+        return;
+    }
+    const int dx = std::abs(last.x - first.x);
+    const int dy = std::abs(last.y - first.y);
+    const int sx = first.x < last.x ? 1 : -1;
+    const int sy = first.y < last.y ? stride_ : -stride_;
+    const int major = std::max(dx, dy);
+    const int minor = std::min(dx, dy);
+    const int step = dx >= dy ? sx : sy;
+    const int side = dx >= dy ? sy : sx;
+    auto* pixel = pixels_ + first.y * stride_ + first.x;
+    int error = major / 2;
+    for (int i = 0; ; ++i) {
+        pixel[-side] = fringe;
+        pixel[0] = core;
+        pixel[side] = fringe;
+        if (i == major) {
+            break;
+        }
+        pixel += step;
+        error -= minor;
+        if (error < 0) {
+            error += major;
+            pixel += side;
+        }
+    }
+}
+
 void Canvas::triangle(Point a, Point b, Point c, Color color) {
     if (a.y > b.y) std::swap(a, b);
     if (b.y > c.y) std::swap(b, c);

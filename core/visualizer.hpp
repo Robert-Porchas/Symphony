@@ -28,6 +28,7 @@ private:
         const AudioFeatures& audio;
         float dt;
         float pulse;
+        float strike;
         double time;
         VisualQuality quality;
     };
@@ -48,6 +49,8 @@ private:
     };
 
     struct Kaleidoscope {
+        float fold_phase = 0.0F;
+        float inner_phase = 0.0F;
         float rotation = 0.0F;
         float drift = 0.0F;
         float bass = 0.0F;
@@ -57,6 +60,7 @@ private:
     };
 
     struct Aurora {
+        visual::PulseTrain waves;
         float drift = 0.0F;
         float shimmer = 0.0F;
         float bass = 0.0F;
@@ -68,6 +72,7 @@ private:
     };
 
     struct Morphing {
+        visual::PulseTrain waves;
         float rotation = 0.0F;
         float deformation = 0.0F;
         float bass = 0.0F;
