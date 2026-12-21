@@ -49,6 +49,8 @@ private:
     };
 
     struct Kaleidoscope {
+        float fold_phase = 0.0F;
+        float inner_phase = 0.0F;
         float rotation = 0.0F;
         float drift = 0.0F;
         float bass = 0.0F;
