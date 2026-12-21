@@ -154,6 +154,42 @@ void verify_kaleidoscope_symmetry(VisualQuality quality)
     assert(100 * matches > 97 * foreground);
 }
 
+void verify_morph_pulse(VisualQuality quality)
+{
+    std::vector<uint16_t> pixels(kWidth * kHeight);
+    Canvas canvas(pixels.data(), kWidth, kHeight);
+    VisualizerEngine engine(quality);
+    assert(engine.activate(4));
+    AudioFeatures beat;
+    beat.silence = false;
+    beat.beat_sequence = 1;
+    beat.onset = 1;
+    // Keep publishing the same event across a shape transition. The gold
+    // core should cross the shells only once, then disappear.
+    for (int i = 0; i < 99; ++i) {
+        engine.render(canvas, {}, kFrameSeconds);
+    }
+    for (int i = 0; i <= 24; ++i) {
+        engine.render(canvas, beat, kFrameSeconds);
+        if (i != 0 && i != 9 && i != 18 && i != 24) {
+            continue;
+        }
+        int radius = -1;
+        for (int y = 0; y < kHeight; ++y) {
+            for (int x = 0; x < kWidth; ++x) {
+                const auto color = pixels[y * kWidth + x];
+                if ((color >> 11) >= 29 && ((color >> 5) & 63) >= 58) {
+                    radius = std::max(radius, std::abs(y - kHeight / 2));
+                }
+            }
+        }
+        if (i == 0) assert(radius >= 0 && radius < 14);
+        if (i == 9) assert(radius > 25 && radius < 48);
+        if (i == 18) assert(radius > 50);
+        if (i == 24) assert(radius == -1);
+    }
+}
+
 void verify_morph_sequence()
 {
     using namespace symphony::visual::morph_contour;
@@ -315,6 +351,8 @@ int main()
     verify_kaleidoscope_symmetry(VisualQuality::Normal);
     verify_kaleidoscope_symmetry(VisualQuality::Reduced);
     verify_morph_sequence();
+    verify_morph_pulse(VisualQuality::Normal);
+    verify_morph_pulse(VisualQuality::Reduced);
     verify_aurora_motion();
     VisualizerEngine engine;
     assert(engine.active_mode() == 0);

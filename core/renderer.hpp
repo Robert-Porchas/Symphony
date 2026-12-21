@@ -32,6 +32,7 @@ public:
     void span(int x_begin, int x_end, int y, Color color);
     void rect(int x, int y, int width, int height, Color color);
     void line(Point first, Point last, Color color);
+    void neon_line(Point first, Point last, Color core, Color fringe);
     void triangle(Point a, Point b, Point c, Color color);
 
 private:
