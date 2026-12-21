@@ -60,6 +60,7 @@ private:
     };
 
     struct Aurora {
+        visual::PulseTrain waves;
         float drift = 0.0F;
         float shimmer = 0.0F;
         float bass = 0.0F;
