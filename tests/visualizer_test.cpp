@@ -20,6 +20,27 @@ constexpr uint16_t kGuard = 0x59a6;
 constexpr std::size_t kGuardSpace = kStride;
 constexpr float kFrameSeconds = 1.0f / 30.0f;
 
+void verify_waves()
+{
+    visual::PulseTrain waves;
+    const auto at = [&](float distance) { return waves.sample(distance, 0.16F); };
+    assert(at(0) == 0);
+    waves.advance(0, 0.5F, 0.6F);
+    assert(at(0) == 0.5F && at(0.5F) == 0);
+    waves.advance(0.3F, 1, 0.6F);
+    assert(at(0) == 1 && at(0.5F) == 0.5F);
+    for (int i = 0; i < 18; ++i) {
+        waves.advance(1.0F / 60, 0, 0.6F);
+    }
+    assert(at(0) == 0 && at(0.5F) > 0.99F && at(1) > 0.49F);
+    waves.advance(0.3F, 0, 0.6F);
+    assert(at(1) > 0.99F);
+    waves.advance(0.05F, 0, 0.6F);
+    assert(at(1) > 0 && at(1) < 0.5F);
+    waves.advance(0.2F, 0, 0.6F);
+    assert(at(1) == 0);
+}
+
 void verify_animation()
 {
     using namespace symphony::visual;
@@ -289,6 +310,7 @@ void verify_modes(VisualQuality quality)
 int main()
 {
     verify_animation();
+    verify_waves();
     verify_radial_margin();
     verify_kaleidoscope_symmetry(VisualQuality::Normal);
     verify_kaleidoscope_symmetry(VisualQuality::Reduced);

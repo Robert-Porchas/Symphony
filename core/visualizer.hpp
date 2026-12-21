@@ -28,6 +28,7 @@ private:
         const AudioFeatures& audio;
         float dt;
         float pulse;
+        float strike;
         double time;
         VisualQuality quality;
     };
