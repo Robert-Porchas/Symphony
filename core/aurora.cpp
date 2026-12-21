@@ -90,7 +90,7 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
     }};
 
     // Concentrate the light near the crest and let the body trail into the sky.
-    constexpr std::array<float, 5> edges{-0.13F, 0.0F, 0.12F, 0.43F, 1.0F};
+    static constexpr std::array<float, 5> edges{-0.13F, 0.0F, 0.12F, 0.43F, 1.0F};
     constexpr std::array<float, 4> light{0.16F, 0.76F, 0.41F, 0.15F};
     struct Vertex {
         int x;
@@ -111,7 +111,8 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
                                smoothstep(level(distance / 0.17F)) * (1.0F - 0.36F * distance);
             const float swell = (ribbon.swing + (i == 0 ? 45.0F : 29.0F) * bass) * sin_turn(t * ribbon.span - phase);
             const float fold_phase = t * (1.18F + ribbon.span) + phase;
-            const float fold = (ribbon.fold + (i == 1 ? 37.0F : 23.0F) * mid) * sin_turn(fold_phase + 0.18F * sin_turn(t - phase));
+            const float fold = (ribbon.fold + (i == 1 ? 37.0F : 23.0F) * mid) *
+                               sin_turn(fold_phase + 0.18F * sin_turn(t - phase));
             const float ripple_phase = t * 5.3F + shimmer + ribbon.phase + 0.18F * sin_turn(fold_phase);
             const float ripple = (1.9F + (i == 2 ? 8.5F : 4.0F) * treble) * sin_turn(ripple_phase);
             const float bend = (5.5F + 3.8F * cos_turn(t + ribbon.phase)) * wave;
