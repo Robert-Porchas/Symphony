@@ -29,7 +29,7 @@ Each mode uses its own palette, with additional traveling highlights in the thre
 | Geometric Kaleidoscope | `core/kaleidoscope.cpp` | 54 s palette cycle. Bass and beats pull shared valleys inward while tips open outward. Midrange twists the hinges and treble accents the edges. Eight sectors in normal quality and six in reduced quality. |
 | Radial Spectrum | `core/radial.cpp` | 66 s palette cycle. Start with a 182 px base and 77 px maximum bar length at 1024 × 600. The renderer reserves a margin and tip clearance from the nearest actual edge. Adjust heart radius and the bass and mid envelopes together. |
 | Flowing Aurora | `core/aurora.cpp` | Palette travel follows drift. A pulse takes 950 ms to cross the screen. Normal uses three 54-segment ribbons and reduced uses two 32-segment ribbons. Clipped horizontal spans fill the bands. |
-| Morphing Shapes | `core/morphing.cpp` and `core/morph_contour.hpp` | 63 s palette cycle. Each target holds for 3.4 s and then blends for 5 s. The target order is star, circle, heart, and star again. Normal uses 80 rays and reduced uses 40. A gold wave sweeps 13 or 9 shells in 600 ms. Each three-pixel stroke draws its two colored edges in the same traversal as its core. |
+| Morphing Shapes | `core/morphing.cpp` and `core/morph_contour.hpp` | 63 s palette cycle. Each target holds for 3.4 s and then blends for 5 s. The target order is star, circle, heart, and star again. Normal uses 80 rays and reduced uses 40. A gold wave sweeps 13 or 9 shells in 800 ms. Each three-pixel stroke draws its two colored edges in the same traversal as its core. |
 
 The shared beat drive in `core/visual_detail.hpp` uses 55 ms rise and 245 ms decay constants. Check the spectral floor, maximum radial bar extension, aurora crest motion, and morph silhouette at low and high music levels on the physical display before retuning.
 
@@ -37,15 +37,17 @@ The shared beat drive in `core/visual_detail.hpp` uses 55 ms rise and 245 ms dec
 
 These measurements cover drawing 1024 × 600 RGB565 frames on one Ryzen 5 4600H host core with GCC 15.2 and `-O3`. Each profile used identical synthetic PCM at a 30 Hz simulation step. Each value is the median of seven run means with the two builds alternated on the same pinned logical CPU. The first four modes ran for 300 frames each and Morphing for 810 frames. Units are microseconds per frame. Drawing excludes audio processing, texture upload, and display scanout.
 
-| Mode | Normal 508286b | Normal updated | Reduced 508286b | Reduced updated |
+| Mode | Normal f694cca | Normal updated | Reduced f694cca | Reduced updated |
 | --- | ---: | ---: | ---: | ---: |
-| Spectrum Bars | 47.3 | 45.8 | 48.2 | 48.2 |
-| Geometric Kaleidoscope | 76.0 | 83.1 | 64.3 | 72.9 |
-| Radial Spectrum | 82.7 | 82.2 | 60.6 | 59.5 |
-| Flowing Aurora | 195.7 | 184.5 | 103.6 | 88.9 |
-| Morphing Shapes | 73.4 | 63.0 | 46.5 | 45.1 |
+| Spectrum Bars | 47.7 | 48.7 | 47.0 | 46.2 |
+| Geometric Kaleidoscope | 84.8 | 82.1 | 71.6 | 71.4 |
+| Radial Spectrum | 83.0 | 83.4 | 58.8 | 58.8 |
+| Flowing Aurora | 185.9 | 171.4 | 85.9 | 79.7 |
+| Morphing Shapes | 63.6 | 61.8 | 43.5 | 42.3 |
 
-The extra folds cost 7.1 µs in normal quality. Aurora remains the slowest host mode. Treat small differences as timing noise, particularly for the two unchanged modes. The host engine object grew from 416 to 424 bytes. Neither the three existing framebuffer allocations nor DSP buffers changed. The production firmware image grew from 368,000 to 370,848 bytes. Image size does not measure runtime heap or stack use.
+The new renderer samples one wave in place of eight slots. Aurora remains the slowest host mode. Treat small differences as timing noise. In a separate 32 kHz host test, median analysis time across 11 alternating runs of the 67-second track was 10.37 µs per published window before and 10.17 µs after. Both reported 268 beats. No additional FFT or framebuffer is needed.
+
+Host object sizes in bytes changed from 424 to 416 for the visualizer and 240 to 248 for the feature snapshot. The analyzer remained at 21,392. These include host ABI padding and the portable FFT implementation. They do not predict measured device heap or stack use.
 
 Board draw time, scanout contention, and worst-case frame pacing remain to be measured.
 
