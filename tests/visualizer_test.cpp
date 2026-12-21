@@ -22,23 +22,23 @@ constexpr float kFrameSeconds = 1.0f / 30.0f;
 
 void verify_waves()
 {
-    visual::PulseTrain waves;
-    const auto at = [&](float distance) { return waves.sample(distance, 0.16F); };
-    assert(at(0) == 0);
-    waves.advance(0, 0.5F, 0.6F);
-    assert(at(0) == 0.5F && at(0.5F) == 0);
-    waves.advance(0.3F, 1, 0.6F);
-    assert(at(0) == 1 && at(0.5F) == 0.5F);
-    for (int i = 0; i < 18; ++i) {
-        waves.advance(1.0F / 60, 0, 0.6F);
+    using namespace visual;
+    for (const auto& settings : {kAuroraPulse, kMorphPulse}) {
+        AccentPulse wave;
+        assert(!wave.advance(0, 0.4F, settings));
+        assert(wave.advance(0, 1.5F, settings));
+        assert(wave.sample(0, settings) == settings.maximum);
+        assert(!wave.advance(settings.crossing / 2, 2.0F, settings));
+        assert(wave.sample(0.5F, settings) == settings.maximum);
+        assert(wave.sample(0, settings) == 0);
+        assert(!wave.advance(settings.crossing / 2, 0, settings));
+        assert(wave.sample(1, settings) == settings.maximum);
+        wave.advance(settings.release / 2, 0, settings);
+        assert(std::abs(wave.sample(1, settings) - 0.5F) < 0.0001F);
+        assert(!wave.advance(settings.release / 2 + 0.01F, 2.0F, settings));
+        assert(wave.sample(1, settings) == 0);
+        assert(wave.advance(0.5F, 3.0F, settings));
     }
-    assert(at(0) == 0 && at(0.5F) > 0.99F && at(1) > 0.49F);
-    waves.advance(0.3F, 0, 0.6F);
-    assert(at(1) > 0.99F);
-    waves.advance(0.05F, 0, 0.6F);
-    assert(at(1) > 0 && at(1) < 0.5F);
-    waves.advance(0.2F, 0, 0.6F);
-    assert(at(1) == 0);
 }
 
 void verify_animation()
@@ -170,9 +170,9 @@ void verify_morph_pulse(VisualQuality quality)
     for (int i = 0; i < 99; ++i) {
         engine.render(canvas, {}, kFrameSeconds);
     }
-    for (int i = 0; i <= 24; ++i) {
+    for (int i = 0; i <= 30; ++i) {
         engine.render(canvas, beat, kFrameSeconds);
-        if (i != 0 && i != 9 && i != 18 && i != 24) {
+        if (i != 0 && i != 12 && i != 24 && i != 30) {
             continue;
         }
         int radius = -1;
@@ -185,9 +185,9 @@ void verify_morph_pulse(VisualQuality quality)
             }
         }
         if (i == 0) assert(radius >= 0 && radius < 14);
-        if (i == 9) assert(radius > 25 && radius < 48);
-        if (i == 18) assert(radius > 50);
-        if (i == 24) assert(radius == -1);
+        if (i == 12) assert(radius > 25 && radius < 48);
+        if (i == 24) assert(radius > 50);
+        if (i == 30) assert(radius == -1);
     }
 }
 

@@ -73,7 +73,7 @@ private:
     };
 
     struct Morphing {
-        visual::PulseTrain waves;
+        visual::AccentPulse accent;
         float rotation = 0.0F;
         float deformation = 0.0F;
         float bass = 0.0F;
