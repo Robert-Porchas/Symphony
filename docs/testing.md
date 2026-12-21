@@ -27,13 +27,21 @@ ctest --test-dir build-host-sanitized --output-on-failure
 
 | Validation | Result |
 | --- | --- |
-| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image approximately 359 KiB, within the 1 MiB app partition. |
-| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image approximately 331 KiB. |
+| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image approximately 362 KiB, within the 1 MiB app partition. |
+| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image approximately 334 KiB. |
 | Release host tests, GCC 15.2.0 | All three passed. |
 | Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All three passed with strict compiler warnings. |
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
 | SDL3 desktop | Rebuilt the live visualizer with the refined modes. |
 | Physical-board validation | Pending. No CrowPanel serial device was available. |
+
+## Demo 3 host validation
+
+The visualizer test also checks overlapping wave fronts, decay beyond the last shell, and one center-to-rim gold pulse across a morph transition with a repeated beat sequence. At 1024 × 600, the first 300 Spectrum frames and all 300 Radial frames of the demonstration matched the raw RGB565 output of `508286b` byte for byte in each quality profile.
+
+A separate accelerated host run simulated 30 minutes per quality profile, switching modes every 60 seconds. Each profile rendered 54,000 full-size frames and processed 56,249 complete 16 kHz analysis windows with 1,589 detected beats. Frame guards and finite energy checks passed. The input rotated through silence, background noise, attenuated demo music, bass, percussion, a synthesized vocal-like harmonic signal, a 5.8 kHz tone, an amplitude step, sustained loud audio, and a sweep. Recorded vocals, real microphone conditions, and extended physical operation still need testing.
+
+Demo 3 uses the same synthetic PCM and copied AAC track as Demo 2. The 67-second capture switches at 10, 20, 30 and 40 seconds. All 2,010 video frames and the audio decoded successfully.
 
 ## Desktop microphone check
 

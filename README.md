@@ -3,10 +3,10 @@
 Symphony turns ambient music into full-screen generative art on an ELECROW CrowPanel Advanced 7-inch ESP32-P4. It listens through the onboard microphone and analyzes audio in memory. The artwork fills the display and continues moving during quiet passages. Swipe left to advance or right to go back. The modes wrap in both directions, and taps leave the active mode alone.
 
 1. **Spectrum Bars** uses 48 logarithmic bands with evolving warm and cool gradients, fast attacks, and lingering peak accents.
-2. **Geometric Kaleidoscope** folds and twists mirrored petals around a shifting inner crown.
+2. **Geometric Kaleidoscope** folds a connected sheet of triangular facets around a counter-rotating crown.
 3. **Radial Spectrum** places a wider circular spectrum around nested hearts that breathe with the bass.
-4. **Flowing Aurora** uses bass to swell light ribbons, mids to bend them, and treble to add fine ripples.
-5. **Morphing Shapes** blends nested star, circle, and heart contours, reaching a new shape every 8.4 seconds.
+4. **Flowing Aurora** uses bass to swell light ribbons, mids to bend them, and treble to add fine ripples. Beats send bright waves in opposite directions along the ribbons.
+5. **Morphing Shapes** blends nested star, circle, and heart contours, reaching a new shape every 8.4 seconds. Gold pulses cross the neon outlines from the center in 600 ms.
 
 Each mode has its own slow palette cycle and continues to animate in quiet passages. [Visual tuning and performance](docs/performance.md#visual-tuning)
 
@@ -75,4 +75,4 @@ On WSLg, the Linux window appears on the Windows desktop and the microphone come
 
 ## Status
 
-See [testing](docs/testing.md) for build results and board bring-up checks. Panel, microphone, touch, timing, and long-running behavior require verification on physical hardware. [Performance and preliminary hardware limitations](docs/performance.md)
+The folding mandala took about 9% longer to draw in the normal host benchmark. Check its frame pacing and the brighter strokes on the physical panel, especially during fast percussion. The scanout buffer count and microphone pipeline are unchanged. See [testing](docs/testing.md) for build results and board bring-up checks. Panel, microphone, touch, timing, and long-running behavior require verification on physical hardware. [Performance and preliminary hardware limitations](docs/performance.md)

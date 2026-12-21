@@ -27,7 +27,9 @@ Serial instrumentation, when enabled, reports per-mode draw and presentation tim
 
 ## Visual animation
 
-The renderer receives the same smoothed audio features on desktop and firmware. Each mode uses its own response curves. The animation layer allows the analyzer's band and energy tails to decay after the silence gate changes. It filters a sequenced beat into a bounded rise and release shared across modes. Aurora follows its own motion targets and advances the wave phase continuously. This addresses abrupt jumps from applying newly published features directly to the vertices.
+The renderer receives the same smoothed audio features on desktop and firmware. Each mode uses its own response curves. The animation layer allows the analyzer's band and energy tails to decay after the silence gate changes. It filters a sequenced beat into a bounded rise and release shared across modes. A second field, `Frame::strike`, is nonzero only on the first frame that observes a new audible beat. Its strength uses the larger of onset and sustained energy, because a later audio snapshot can replace the original transient before rendering. This leaves the shared beat envelope and the analyzer unchanged.
+
+Aurora and Morphing each keep up to eight traveling pulses in the active mode's fixed storage. Each advances by elapsed time along a normalized path. Overlaps take the brighter value and a smooth trailing edge fades past the end. Switching modes clears the train. Aurora follows its own motion targets and advances the wave phase continuously. This addresses abrupt jumps from applying newly published features directly to the vertices.
 
 `core/visual_detail.hpp` holds the shared phase and envelope helpers, the periodic RGB palette interpolation, and the trigonometry table. The palette interpolates geometry colors before quantizing to RGB565. Each mode still paints one background per frame. The radial heart and morph target contours use fixed compile-time arrays. Morph contours share an origin and vertex rays so the interpolation preserves winding through a complete star, circle, and heart cycle.
 
