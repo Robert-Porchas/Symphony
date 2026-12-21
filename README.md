@@ -63,13 +63,13 @@ To add a mode, define its state in `core/visualizer.hpp` and its `draw` method i
 
 Open Symphony in a resizable window and play music through speakers near your computer's default microphone. Left and Right cycle through the visualizers, F11 toggles full screen, and Esc exits. The app processes microphone samples locally in memory.
 
-Enable the optional desktop target with SDL 3.2 or later installed. On Ubuntu 26.04, the development package is `libsdl3-dev`. [SDL audio API](https://wiki.libsdl.org/SDL3/SDL_OpenAudioDeviceStream)
+From the project root, run the launcher to build and start the desktop app.
 
 ```sh
-cmake -S tests -B build-live -DCMAKE_BUILD_TYPE=Release -DSYMPHONY_LIVE=ON
-cmake --build build-live --target symphony_live
-./build-live/symphony_live
+./run-live.sh
 ```
+
+The launcher needs CMake, a C++17 compiler and SDL 3.2 or later. It reuses local SDL3 and PulseAudio libraries under `build-live/deps` when available. Otherwise it uses the system installation. On Ubuntu 26.04, the SDL development package is `libsdl3-dev`. [SDL audio API](https://wiki.libsdl.org/SDL3/SDL_OpenAudioDeviceStream)
 
 On WSLg, the Linux window appears on the Windows desktop and the microphone comes through PulseAudio. If the artwork stays in its quiet animation while music is playing, check the Windows default input and allow desktop apps to access the microphone. [WSLg audio forwarding](https://github.com/microsoft/wslg#pulseaudio) · [Windows microphone settings](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
 
