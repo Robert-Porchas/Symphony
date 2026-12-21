@@ -1,5 +1,6 @@
 #include "morph_contour.hpp"
 #include "visualizer.hpp"
+#include "synthetic.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -38,6 +39,68 @@ void verify_waves()
         assert(!wave.advance(settings.release / 2 + 0.01F, 2.0F, settings));
         assert(wave.sample(1, settings) == 0);
         assert(wave.advance(0.5F, 3.0F, settings));
+    }
+}
+
+void verify_selectivity()
+{
+    using namespace visual;
+    for (const auto& settings : {kAuroraPulse, kMorphPulse}) {
+        AccentPulse pulse;
+        // Identical repeated attacks become the reference. They cannot
+        // launch on cooldown expiry alone, even at a high absolute level.
+        for (int beat = 0; beat < 24; ++beat) {
+            const bool fired = pulse.advance(0.25F, 1.0F, settings);
+            if (beat >= 8) assert(!fired);
+        }
+        assert(pulse.advance(0.25F, 2.6F, settings));
+        for (int i = 0; i < 100; ++i) {
+            assert(!pulse.advance(kFrameSeconds, 0, settings));
+        }
+        assert(pulse.advance(0, 0.75F, settings));
+        const float soft = pulse.sample(0, settings);
+        AccentPulse strong;
+        assert(strong.advance(0, 2.0F, settings));
+        assert(soft > 0 && soft < strong.sample(0, settings));
+    }
+}
+
+// Publish only the last complete hop at each frame, just like the device.
+void verify_demo_events()
+{
+    using namespace visual;
+    for (int rate : {16000, 32000}) {
+        for (float gain : {0.08F, 1.0F}) {
+            Analyzer analyzer;
+            assert(analyzer.init(rate));
+            SyntheticSource source(rate);
+            AudioFeatures features;
+            std::array<int16_t, kAudioHop> pcm;
+            std::size_t samples = 0;
+            uint32_t previous = 0;
+            int beats = 0;
+            AccentPulse aurora, morph;
+            int ribbons = 0, shells = 0;
+            for (int frame = 1; frame <= 360; ++frame) {
+                while (samples + pcm.size() <= static_cast<std::size_t>(frame * rate / 30)) {
+                    source.fill(pcm.data(), pcm.size());
+                    for (auto& sample : pcm) {
+                        sample = static_cast<int16_t>(sample * gain);
+                    }
+                    samples += pcm.size();
+                    analyzer.process(pcm.data(), samples * 1000000ULL / rate, features);
+                }
+                const bool hit = !features.silence && features.beat_sequence != previous;
+                previous = features.beat_sequence;
+                beats += hit;
+                const float strength = hit ? features.beat_strength : 0;
+                ribbons += aurora.advance(kFrameSeconds, strength, kAuroraPulse);
+                shells += morph.advance(kFrameSeconds, strength, kMorphPulse);
+            }
+            assert(beats > 25);
+            assert(ribbons >= 3 && ribbons <= 8 && ribbons * 4 < beats);
+            assert(shells >= 3 && shells <= 8 && shells * 4 < beats);
+        }
     }
 }
 
@@ -349,6 +412,8 @@ int main()
 {
     verify_animation();
     verify_waves();
+    verify_selectivity();
+    verify_demo_events();
     verify_radial_margin();
     verify_kaleidoscope_symmetry(VisualQuality::Normal);
     verify_kaleidoscope_symmetry(VisualQuality::Reduced);
