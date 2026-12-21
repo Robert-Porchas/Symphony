@@ -240,6 +240,9 @@ bool Analyzer::process(const std::int16_t* pcm, std::uint64_t timestamp_us, Audi
     const float threshold = std::max(0.025f, 3.0f * flux_average_ + 0.012f);
     if (!features_.silence && target_energy > 0.16f && flux > threshold && beat_cooldown_ == 0) {
         ++features_.beat_sequence;
+        // Preserve the transient when newer hops replace the queued snapshot.
+        // Keep headroom above 1 for comparing unusually strong attacks.
+        features_.beat_strength = 4.0f * (flux - flux_average_);
         beat_cooldown_ = beat_hold_hops_;
     }
     flux_average_ += (flux - flux_average_) * flux_smoothing_;
