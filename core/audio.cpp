@@ -242,7 +242,10 @@ bool Analyzer::process(const std::int16_t* pcm, std::uint64_t timestamp_us, Audi
         ++features_.beat_sequence;
         // Preserve the transient when newer hops replace the queued snapshot.
         // Keep headroom above 1 for comparing unusually strong attacks.
-        features_.beat_strength = 4.0f * (flux - flux_average_);
+        // An abrupt cutoff can spread energy into previously quiet bins.
+        // Suppress those falling edges only for the major color accents.
+        features_.beat_strength = rms < 0.85f * features_.rms
+                                      ? 0.0f : 4.0f * (flux - flux_average_);
         beat_cooldown_ = beat_hold_hops_;
     }
     flux_average_ += (flux - flux_average_) * flux_smoothing_;
