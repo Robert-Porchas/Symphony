@@ -1,5 +1,6 @@
 #include "morph_contour.hpp"
 #include "visualizer.hpp"
+#include "synthetic.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -22,23 +23,85 @@ constexpr float kFrameSeconds = 1.0f / 30.0f;
 
 void verify_waves()
 {
-    visual::PulseTrain waves;
-    const auto at = [&](float distance) { return waves.sample(distance, 0.16F); };
-    assert(at(0) == 0);
-    waves.advance(0, 0.5F, 0.6F);
-    assert(at(0) == 0.5F && at(0.5F) == 0);
-    waves.advance(0.3F, 1, 0.6F);
-    assert(at(0) == 1 && at(0.5F) == 0.5F);
-    for (int i = 0; i < 18; ++i) {
-        waves.advance(1.0F / 60, 0, 0.6F);
+    using namespace visual;
+    for (const auto& settings : {kAuroraPulse, kMorphPulse}) {
+        AccentPulse wave;
+        assert(!wave.advance(0, 0.4F, settings));
+        assert(wave.advance(0, 1.5F, settings));
+        assert(wave.sample(0, settings) == settings.maximum);
+        assert(!wave.advance(settings.crossing / 2, 2.0F, settings));
+        assert(wave.sample(0.5F, settings) == settings.maximum);
+        assert(wave.sample(0, settings) == 0);
+        assert(!wave.advance(settings.crossing / 2, 0, settings));
+        assert(wave.sample(1, settings) == settings.maximum);
+        wave.advance(settings.release / 2, 0, settings);
+        assert(std::abs(wave.sample(1, settings) - 0.5F) < 0.0001F);
+        assert(!wave.advance(settings.release / 2 + 0.01F, 2.0F, settings));
+        assert(wave.sample(1, settings) == 0);
+        assert(wave.advance(0.5F, 3.0F, settings));
     }
-    assert(at(0) == 0 && at(0.5F) > 0.99F && at(1) > 0.49F);
-    waves.advance(0.3F, 0, 0.6F);
-    assert(at(1) > 0.99F);
-    waves.advance(0.05F, 0, 0.6F);
-    assert(at(1) > 0 && at(1) < 0.5F);
-    waves.advance(0.2F, 0, 0.6F);
-    assert(at(1) == 0);
+}
+
+void verify_selectivity()
+{
+    using namespace visual;
+    for (const auto& settings : {kAuroraPulse, kMorphPulse}) {
+        AccentPulse pulse;
+        // Identical repeated attacks become the reference. They cannot
+        // launch on cooldown expiry alone, even at a high absolute level.
+        for (int beat = 0; beat < 24; ++beat) {
+            const bool fired = pulse.advance(0.25F, 1.0F, settings);
+            if (beat >= 8) assert(!fired);
+        }
+        assert(pulse.advance(0.25F, 2.6F, settings));
+        for (int i = 0; i < 100; ++i) {
+            assert(!pulse.advance(kFrameSeconds, 0, settings));
+        }
+        assert(pulse.advance(0, 0.75F, settings));
+        const float soft = pulse.sample(0, settings);
+        AccentPulse strong;
+        assert(strong.advance(0, 2.0F, settings));
+        assert(soft > 0 && soft < strong.sample(0, settings));
+    }
+}
+
+// Publish only the last complete hop at each frame, just like the device.
+void verify_demo_events()
+{
+    using namespace visual;
+    for (int rate : {16000, 32000}) {
+        for (float gain : {0.08F, 1.0F}) {
+            Analyzer analyzer;
+            assert(analyzer.init(rate));
+            SyntheticSource source(rate);
+            AudioFeatures features;
+            std::array<int16_t, kAudioHop> pcm;
+            std::size_t samples = 0;
+            uint32_t previous = 0;
+            int beats = 0;
+            AccentPulse aurora, morph;
+            int ribbons = 0, shells = 0;
+            for (int frame = 1; frame <= 360; ++frame) {
+                while (samples + pcm.size() <= static_cast<std::size_t>(frame * rate / 30)) {
+                    source.fill(pcm.data(), pcm.size());
+                    for (auto& sample : pcm) {
+                        sample = static_cast<int16_t>(sample * gain);
+                    }
+                    samples += pcm.size();
+                    analyzer.process(pcm.data(), samples * 1000000ULL / rate, features);
+                }
+                const bool hit = !features.silence && features.beat_sequence != previous;
+                previous = features.beat_sequence;
+                beats += hit;
+                const float strength = hit ? features.beat_strength : 0;
+                ribbons += aurora.advance(kFrameSeconds, strength, kAuroraPulse);
+                shells += morph.advance(kFrameSeconds, strength, kMorphPulse);
+            }
+            assert(beats > 25);
+            assert(ribbons >= 3 && ribbons <= 8 && ribbons * 4 < beats);
+            assert(shells >= 3 && shells <= 8 && shells * 4 < beats);
+        }
+    }
 }
 
 void verify_animation()
@@ -164,14 +227,15 @@ void verify_morph_pulse(VisualQuality quality)
     beat.silence = false;
     beat.beat_sequence = 1;
     beat.onset = 1;
+    beat.beat_strength = 1.5F;
     // Keep publishing the same event across a shape transition. The gold
     // core should cross the shells only once, then disappear.
     for (int i = 0; i < 99; ++i) {
         engine.render(canvas, {}, kFrameSeconds);
     }
-    for (int i = 0; i <= 24; ++i) {
+    for (int i = 0; i <= 30; ++i) {
         engine.render(canvas, beat, kFrameSeconds);
-        if (i != 0 && i != 9 && i != 18 && i != 24) {
+        if (i != 0 && i != 12 && i != 24 && i != 30) {
             continue;
         }
         int radius = -1;
@@ -184,9 +248,9 @@ void verify_morph_pulse(VisualQuality quality)
             }
         }
         if (i == 0) assert(radius >= 0 && radius < 14);
-        if (i == 9) assert(radius > 25 && radius < 48);
-        if (i == 18) assert(radius > 50);
-        if (i == 24) assert(radius == -1);
+        if (i == 12) assert(radius > 25 && radius < 48);
+        if (i == 24) assert(radius > 50);
+        if (i == 30) assert(radius == -1);
     }
 }
 
@@ -268,6 +332,7 @@ void verify_aurora_motion()
     onset.silence = false;
     onset.beat_sequence = 1;
     onset.onset = 1.0F;
+    onset.beat_strength = 1.5F;
     assert(displacement(crests_after(silence, 30, 30, 1), crests_after(onset, 30, 30, 1)) <= 3);
     const int pulse = displacement(crests_after(silence, 30, 30, 8), crests_after(onset, 30, 30, 8));
     assert(pulse >= 3 && pulse <= 12);
@@ -347,6 +412,8 @@ int main()
 {
     verify_animation();
     verify_waves();
+    verify_selectivity();
+    verify_demo_events();
     verify_radial_margin();
     verify_kaleidoscope_symmetry(VisualQuality::Normal);
     verify_kaleidoscope_symmetry(VisualQuality::Reduced);

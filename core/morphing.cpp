@@ -11,7 +11,7 @@ namespace symphony {
 void VisualizerEngine::Morphing::draw(const Frame& frame) {
     using namespace visual;
 
-    waves.advance(frame.dt, frame.strike, 0.60F);
+    accent.advance(frame.dt, frame.strike, kMorphPulse);
     bass = follow(bass, level(frame.audio.bass), frame.dt, 0.13F, 0.53F);
     mid = follow(mid, level(frame.audio.mid), frame.dt, 0.18F, 0.62F);
     treble = follow(treble, level(frame.audio.treble), frame.dt, 0.13F, 0.43F);
@@ -26,7 +26,7 @@ void VisualizerEngine::Morphing::draw(const Frame& frame) {
     const float tilt = 0.029F * sin_turn(rotation);
     const float sine = sin_turn(tilt);
     const float cosine = cos_turn(tilt);
-    const float reach = 203.0F + 28.0F * bass + 5.0F * sin_turn(deformation);
+    const float reach = 203.0F + 28.0F * bass + 8.0F * frame.pulse + 5.0F * sin_turn(deformation);
     const float shape_wave = 0.014F + 0.034F * mid;
     const float surface_wave = 0.004F + 0.015F * treble;
 
@@ -65,8 +65,8 @@ void VisualizerEngine::Morphing::draw(const Frame& frame) {
     const int shells = detailed ? 13 : 9;
     for (int i = 0; i < shells; ++i) {
         const float layer = static_cast<float>(i) / (shells - 1);
-        const float front = waves.sample(layer, 0.19F);
-        const float scale = 0.09F + layer * 0.91F + 0.026F * front;
+        const float front = accent.sample(layer, kMorphPulse);
+        const float scale = 0.09F + layer * 0.91F + 0.020F * front * (0.25F + 0.75F * layer);
         const Color shade = palette(colors, phase + 0.86F * layer);
         const float glow = 0.76F + 0.10F * cos_turn(deformation - layer) + 0.10F * treble;
         const bool rim = i == shells - 1;

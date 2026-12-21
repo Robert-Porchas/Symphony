@@ -25,6 +25,8 @@ struct Fixture {
     }
 
     void step() {
+        const auto previous_beat = features.beat_sequence;
+        const float previous_strength = features.beat_strength;
         source.fill(pcm.data(), pcm.size());
         ++hops;
         const auto timestamp = hops * kAudioHop * 1000000ULL / rate;
@@ -33,6 +35,13 @@ struct Fixture {
         if (published) {
             check(features.sequence == hops - 1, "monotonic publication sequence");
             check(features.timestamp_us == timestamp, "PCM hop timestamp propagated");
+            if (features.beat_sequence == previous_beat) {
+                check(features.beat_strength == previous_strength, "strength stays latched between beats");
+            } else {
+                check(features.beat_sequence == previous_beat + 1 &&
+                      std::isfinite(features.beat_strength) && features.beat_strength >= 0.0f,
+                      "one new beat publishes a finite nonnegative strength");
+            }
         }
     }
 
@@ -162,6 +171,41 @@ void test_transients() {
     }
 }
 
+void test_beat_strength() {
+    for (int rate : {16000, kSampleRate}) {
+        Fixture fixture(Scenario::Silence, rate);
+        fixture.run(80);
+        check(fixture.features.beat_sequence == 0 && fixture.features.beat_strength == 0.0f,
+              "silence starts without a latched beat");
+        fixture.source.set_scenario(Scenario::BackgroundNoise);
+        fixture.run(180);
+        check(fixture.features.beat_sequence == 0 && fixture.features.beat_strength == 0.0f,
+              "background noise does not produce a beat");
+
+        fixture.source.set_scenario(Scenario::Tone);
+        fixture.source.set_tone(1000.0f, 0.08f);
+        fixture.step();
+        const float tone_strength = fixture.features.beat_strength;
+        check(fixture.features.beat_sequence == 1 && tone_strength > 0.0f,
+              "short tone registers an isolated beat with positive strength");
+        fixture.source.set_scenario(Scenario::Silence);
+        fixture.run(80);
+        check(fixture.features.silence && fixture.features.beat_sequence == 1 &&
+              fixture.features.beat_strength == tone_strength, "beat strength survives a quiet interval");
+
+        fixture.source.set_scenario(Scenario::Percussion);
+        fixture.step();
+        const float hit_strength = fixture.features.beat_strength;
+        check(fixture.features.beat_sequence == 2 && hit_strength > 1.0f && hit_strength > tone_strength,
+              "strong isolated hit replaces the previous strength without clipping");
+        fixture.source.set_scenario(Scenario::Silence);
+        fixture.run(80);
+        check(fixture.features.silence && fixture.features.onset < 0.01f &&
+              fixture.features.beat_sequence == 2 && fixture.features.beat_strength == hit_strength,
+              "isolated hit stays latched after onset decays");
+    }
+}
+
 void test_attack_release_and_loud_input() {
     Fixture stepped(Scenario::AmplitudeStep);
     stepped.run(61);
@@ -175,15 +219,23 @@ void test_attack_release_and_loud_input() {
     stepped.run(100);
     check(stepped.features.silence && stepped.features.mid < 0.01f, "activity fades back to idle");
 
-    Fixture loud(Scenario::SustainedLoud);
-    loud.run(300);
-    const auto& f = loud.features;
-    check(f.rms > 0.60f && f.peak > 0.90f && f.energy > 0.50f && !f.silence,
-          "loud sustained signal keeps bounded visible response");
-    check(std::all_of(f.bands.begin(), f.bands.end(),
-                      [](float band) { return band >= 0.0f && band <= 1.0f; }),
-          "normalized bands remain finite and within unit bounds");
-    check(f.beat_sequence == 1, "sustained loud tone has just the initial onset");
+    for (int rate : {16000, kSampleRate}) {
+        Fixture loud(Scenario::SustainedLoud, rate);
+        loud.run(300);
+        const auto& f = loud.features;
+        check(f.rms > 0.60f && f.peak > 0.90f && f.energy > 0.50f && !f.silence,
+              "loud sustained signal keeps bounded visible response");
+        check(std::all_of(f.bands.begin(), f.bands.end(),
+                          [](float band) { return band >= 0.0f && band <= 1.0f; }),
+              "normalized bands remain finite and within unit bounds");
+        check(f.beat_sequence == 1, "sustained loud tone has just the initial onset");
+
+        loud.source.set_scenario(Scenario::Silence);
+        loud.step();
+        if (f.beat_sequence > 1) {
+            check(f.beat_strength == 0.0f, "falling edge contributes no beat strength");
+        }
+    }
 }
 
 void test_chunk_independence() {
@@ -206,6 +258,7 @@ int main() {
     test_combined_tones_and_sweep();
     test_background_noise_and_quiet_tone();
     test_transients();
+    test_beat_strength();
     test_attack_release_and_loud_input();
     test_chunk_independence();
     std::puts("audio_test passed");

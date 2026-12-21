@@ -56,9 +56,9 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
     treble = follow(treble, level(frame.audio.treble), frame.dt, 0.15F, 0.46F);
     energy = follow(energy, level(frame.audio.energy), frame.dt, 0.19F, 0.70F);
     beat = follow(beat, frame.pulse, frame.dt, 0.10F, 0.38F);
-    advance(drift, 0.061F + 0.081F * bass + 0.012F * energy, frame.dt);
+    advance(drift, 0.061F + 0.081F * bass + 0.012F * energy + 0.045F * beat, frame.dt);
     advance(shimmer, 0.13F + 0.23F * treble, frame.dt);
-    waves.advance(frame.dt, frame.strike, 0.95F);
+    accent.advance(frame.dt, frame.strike, kAuroraPulse);
 
     auto& canvas = frame.canvas;
     const View view(canvas);
@@ -107,7 +107,7 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
         const auto vertex = [&](int segment) {
             const float t = static_cast<float>(segment) / segments;
             const float distance = i == 0 ? 1.0F - t : t;
-            const float wave = waves.sample(distance, 0.16F) *
+            const float wave = accent.sample(distance, kAuroraPulse) *
                                smoothstep(level(distance / 0.17F)) * (1.0F - 0.36F * distance);
             const float swell = (ribbon.swing + (i == 0 ? 45.0F : 29.0F) * bass) * sin_turn(t * ribbon.span - phase);
             const float fold_phase = t * (1.18F + ribbon.span) + phase;
@@ -119,7 +119,7 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
             const float crest = ribbon.height + swell + fold + ripple - 30.0F * mid - bend;
             const float taper = 0.59F + 0.38F * sin_turn(t * 0.56F + 0.16F * sin_turn(phase));
             const float width = taper * (ribbon.width + 23.0F * cos_turn(fold_phase - 0.16F) +
-                                         19.0F * bass + 14.0F * mid) + 46.0F * wave;
+                                         19.0F * bass + 14.0F * mid + 10.0F * beat) + 46.0F * wave;
             Vertex result{static_cast<int>(t * canvas.width() + 0.5F), {},
                           view.y(crest + width * (0.32F + 0.08F * sin_turn(ripple_phase))), wave};
             for (std::size_t i = 0; i < edges.size(); ++i) {

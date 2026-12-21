@@ -21,6 +21,7 @@ struct AudioFeatures {
     float peak{};  // DC-removed PCM peak, relative to digital full scale.
     float energy{};
     float onset{};
+    float beat_strength{};  // Unclipped excess flux held until the next beat.
     bool silence{true};
     std::uint32_t sequence{};
     std::uint32_t beat_sequence{};  // Increases once per beat, until unsigned wrap.
