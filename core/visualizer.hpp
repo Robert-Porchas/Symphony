@@ -3,6 +3,7 @@
 #include "audio.hpp"
 #include "renderer.hpp"
 #include "visual_detail.hpp"
+#include "visual_pulse.hpp"
 
 #include <array>
 #include <variant>
@@ -60,7 +61,7 @@ private:
     };
 
     struct Aurora {
-        visual::PulseTrain waves;
+        visual::AccentPulse accent;
         float drift = 0.0F;
         float shimmer = 0.0F;
         float bass = 0.0F;

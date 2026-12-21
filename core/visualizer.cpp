@@ -40,9 +40,7 @@ void VisualizerEngine::render(Canvas& canvas, const AudioFeatures& audio, float 
     if (audio.beat_sequence != last_beat_) {
         last_beat_ = audio.beat_sequence;
         if (!audio.silence) {
-            // A newer hop may already have replaced the onset snapshot.
-            // Keep some sustained energy in the traveling wave in that case.
-            strike = 0.36F + 0.64F * visual::level(std::max(audio.onset, audio.energy));
+            strike = audio.beat_strength;
             beat_.trigger(0.55F + 0.45F * visual::level(audio.onset));
         }
     }

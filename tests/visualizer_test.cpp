@@ -164,6 +164,7 @@ void verify_morph_pulse(VisualQuality quality)
     beat.silence = false;
     beat.beat_sequence = 1;
     beat.onset = 1;
+    beat.beat_strength = 1.5F;
     // Keep publishing the same event across a shape transition. The gold
     // core should cross the shells only once, then disappear.
     for (int i = 0; i < 99; ++i) {
@@ -268,6 +269,7 @@ void verify_aurora_motion()
     onset.silence = false;
     onset.beat_sequence = 1;
     onset.onset = 1.0F;
+    onset.beat_strength = 1.5F;
     assert(displacement(crests_after(silence, 30, 30, 1), crests_after(onset, 30, 30, 1)) <= 3);
     const int pulse = displacement(crests_after(silence, 30, 30, 8), crests_after(onset, 30, 30, 8));
     assert(pulse >= 3 && pulse <= 12);
