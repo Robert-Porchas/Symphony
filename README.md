@@ -73,6 +73,10 @@ The launcher needs CMake, a C++17 compiler and SDL 3.2 or later. It reuses local
 
 On WSLg, the Linux window appears on the Windows desktop and the microphone comes through PulseAudio. If the artwork stays in its quiet animation while music is playing, check the Windows default input and allow desktop apps to access the microphone. [WSLg audio forwarding](https://github.com/microsoft/wslg#pulseaudio) · [Windows microphone settings](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
 
+## Adjusting sensitivity
+
+Tap or click the faint gear in the top-left corner. Drag **Sensitivity** between 0.0× and 4.0×, then tap the gear or anywhere outside the panel to close it. The default is 1.0×. Zero leaves the ambient animation running. Higher values lift quieter sounds and make color accents easier to trigger. The setting applies to all five modes until you restart Symphony. It does not change microphone gain.
+
 ## Tuning musical accents
 
 Ordinary beats still drive the geometry. Aurora and Morphing each reserve one traveling color accent for a transient that clears both a minimum and a threshold relative to recent beats. Adjust the two compile-time presets in [visual_pulse.hpp](core/visual_pulse.hpp). The desktop launcher rebuilds after edits.

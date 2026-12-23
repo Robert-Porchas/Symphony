@@ -1,5 +1,6 @@
 #include "audio.hpp"
 #include "renderer.hpp"
+#include "settings.hpp"
 #include "visualizer.hpp"
 
 #include <SDL3/SDL.h>
@@ -119,6 +120,8 @@ int run()
             SDL_GetCurrentAudioDriver());
 
     VisualizerEngine visualizer;
+    Controls controls;
+    bool dragging = false;
     uint64_t previous_frame = SDL_GetTicksNS();
     bool receiving = false;
     while (true) {
@@ -126,6 +129,27 @@ int run()
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
                 return 0;
+            }
+            if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+                controls.cancel();
+                dragging = false;
+            }
+            if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+                && event.button.button == SDL_BUTTON_LEFT) {
+                SDL_ConvertEventToRenderCoordinates(renderer.get(), &event);
+                const int x = static_cast<int>(event.button.x);
+                const int y = static_cast<int>(event.button.y);
+                if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                    dragging = x >= 0 && x < kWidth && y >= 0 && y < kHeight;
+                    if (dragging) controls.update(true, x, y);
+                } else if (dragging) {
+                    controls.update(true, x, y);
+                    visualizer.navigate(controls.update(false));
+                    dragging = false;
+                }
+            } else if (event.type == SDL_EVENT_MOUSE_MOTION && dragging) {
+                SDL_ConvertEventToRenderCoordinates(renderer.get(), &event);
+                controls.update(true, static_cast<int>(event.motion.x), static_cast<int>(event.motion.y));
             }
             if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat) {
                 continue;
@@ -166,7 +190,9 @@ int run()
             return fail("Could not access the visualizer canvas");
         }
         Canvas canvas(static_cast<uint16_t*>(pixels), kWidth, kHeight, pitch / sizeof(uint16_t));
-        visualizer.render(canvas, audio, (frame - previous_frame) / 1'000'000'000.0f);
+        visualizer.render(canvas, audio, (frame - previous_frame) / 1'000'000'000.0f,
+                          controls.settings().sensitivity());
+        controls.settings().draw(canvas);
         SDL_UnlockTexture(texture.get());
         if (!SDL_RenderClear(renderer.get()) ||
             !SDL_RenderTexture(renderer.get(), texture.get(), nullptr, nullptr) ||

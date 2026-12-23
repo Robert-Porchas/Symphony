@@ -29,6 +29,7 @@ public:
 
     void background(Color top, Color center, Color bottom);
     void pixel(Point point, Color color);
+    void blend_pixel(Point point, Color color, float opacity);
     void span(int x_begin, int x_end, int y, Color color);
     void rect(int x, int y, int width, int height, Color color);
     void line(Point first, Point last, Color color);

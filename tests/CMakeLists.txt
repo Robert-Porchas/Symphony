@@ -5,14 +5,14 @@ enable_testing()
 
 add_library(symphony_core STATIC
     ../core/audio.cpp ../core/synthetic.cpp
-    ../core/renderer.cpp ../core/visualizer.cpp
+    ../core/settings.cpp ../core/renderer.cpp ../core/visualizer.cpp
     ../core/spectrum.cpp ../core/radial.cpp ../core/kaleidoscope.cpp
     ../core/aurora.cpp ../core/morphing.cpp
 )
 target_compile_features(symphony_core PUBLIC cxx_std_17)
 target_include_directories(symphony_core PUBLIC ../core)
 
-foreach(test_name IN ITEMS audio swipe visualizer)
+foreach(test_name IN ITEMS audio swipe visualizer settings)
     add_executable(${test_name}_test ${test_name}_test.cpp)
     target_link_libraries(${test_name}_test PRIVATE symphony_core)
     if(MSVC)

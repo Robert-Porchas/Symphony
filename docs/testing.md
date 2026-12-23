@@ -12,6 +12,7 @@ ctest --test-dir build-host --output-on-failure
 - The audio test drives the same feature processing at 16 and 32 kHz and checks deterministic PCM, silence and adaptive gating, frequency mapping, smoothing, changing amplitude, onset behavior, and stream discontinuities. The host FFT supplies the same natural-order bins through a C++ implementation.
 - The swipe test exercises release-only triggering, tap and short movement rejection, left and right direction, vertical excursion, and cancellation.
 - The visualizer test checks mode wrapping, idle movement, frequency response, palette interpolation, beat timing, framebuffer guard regions, and both quality profiles. It checks the radial margin under saturated input, kaleidoscope symmetry, aurora crest motion at 30 and 60 FPS, and morph contour winding and transition endpoints.
+- The settings test checks slider capture and limits, gear opacity, swipe recovery, and sensitivity across all five modes. Confirm gear placement and drag accuracy on the physical touchscreen.
 - The render tool feeds deterministic synthetic audio through analysis and renders all five modes at 1024 × 600. It writes the final frame after 150 frames per mode and reports elapsed host draw time.
 
 For a GCC or Clang sanitizer run, configure a separate host build.
@@ -27,10 +28,10 @@ ctest --test-dir build-host-sanitized --output-on-failure
 
 | Validation | Result |
 | --- | --- |
-| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image 371,232 bytes, within the 1 MiB app partition. |
-| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image 341,984 bytes. |
-| Release host tests, GCC 15.2.0 | All three passed. |
-| Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All three passed with strict compiler warnings. |
+| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image 373,600 bytes, within the 1 MiB app partition. |
+| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image 344,400 bytes. |
+| Release host tests, GCC 15.2.0 | All four passed. |
+| Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All four passed with strict compiler warnings. |
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
 | SDL3 desktop | Rebuilt the live visualizer with the refined modes. |
 | Physical-board validation | Pending. No CrowPanel serial device was available. |

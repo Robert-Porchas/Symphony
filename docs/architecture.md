@@ -25,6 +25,12 @@ Touch has a priority-4 task with a 16 ms poll interval and two empty polls to es
 
 Serial instrumentation, when enabled, reports per-mode draw and presentation time, frame pacing, publication rate, DMA overruns, heap free and minimum, and remaining task stack. The scanout and artwork are independent of diagnostics.
 
+## Settings and input
+
+The board and SDL desktop use the same 1024 × 600 logical coordinates. The gear is blended into the finished RGB565 frame at 35% opacity with a 56 × 56 touch target. A contact captured by the panel cannot trigger a swipe. The touch task publishes the latest settings through a one-element static queue. The render task reads without waiting. No changes are written to flash.
+
+For another numeric modifier, add a row to `kSliders` in `core/settings.hpp`, expose a named getter, and wire it to the relevant effect. The panel draws a row and derives its hit region from the same index. Values use tenths and the readout supports 0.0 through 9.9. Sensitivity adjusts a private copy of normalized features, with a soft knee above 1×. It also multiplies the accent detector's sensitivity after the recent mean is measured.
+
 ## Visual animation
 
 The renderer receives the same smoothed audio features on desktop and firmware. Each mode uses its own response curves. The animation layer allows the analyzer's band and energy tails to decay after the silence gate changes. It filters a sequenced beat into a bounded rise and release shared across modes. The analyzer also saves four times the positive difference between the current flux and its preceding moving average at the detected beat. Flux already combines positive spectral, bass and normalized energy changes. The score can exceed one. If RMS fell by more than 15% since the previous hop, the score is zero to suppress spectral leakage from abrupt cutoffs. The original beat sequence and envelopes are unchanged. Latching the score until the next beat lets a newer hop replace the queue entry without losing the attack. Only the first frame observing a new audible beat receives this score as `Frame::strike`.

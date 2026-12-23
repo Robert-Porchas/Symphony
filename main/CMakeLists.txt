@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS "app_main.cpp" "../core/audio.cpp" "../core/synthetic.cpp"
-         "../core/renderer.cpp" "../core/visualizer.cpp"
+         "../core/settings.cpp" "../core/renderer.cpp" "../core/visualizer.cpp"
          "../core/spectrum.cpp" "../core/radial.cpp" "../core/kaleidoscope.cpp"
          "../core/aurora.cpp" "../core/morphing.cpp"
     PRIV_INCLUDE_DIRS "../core"

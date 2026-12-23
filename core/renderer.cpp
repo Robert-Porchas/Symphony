@@ -62,6 +62,13 @@ void Canvas::pixel(Point point, Color color) {
     }
 }
 
+void Canvas::blend_pixel(Point point, Color color, float opacity) {
+    if (contains(point)) {
+        auto& pixel = pixels_[point.y * stride_ + point.x];
+        pixel = mix(pixel, color, opacity);
+    }
+}
+
 void Canvas::span(int x_begin, int x_end, int y, Color color) {
     const int start = std::max(0, x_begin);
     const int end = std::min(width_, x_end);

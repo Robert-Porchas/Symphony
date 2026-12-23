@@ -7,7 +7,7 @@
 #include "audio.hpp"
 #include "board.hpp"
 #include "renderer.hpp"
-#include "swipe.hpp"
+#include "settings.hpp"
 #include "synthetic.hpp"
 #include "visualizer.hpp"
 
@@ -36,6 +36,10 @@ VisualizerEngine visualizers;
 StaticQueue_t audio_queue_control;
 alignas(AudioFeatures) uint8_t audio_queue_storage[sizeof(AudioFeatures)];
 QueueHandle_t audio_queue;
+static_assert(std::is_trivially_copyable_v<Settings>);
+StaticQueue_t settings_control;
+alignas(Settings) uint8_t settings_storage[sizeof(Settings)];
+QueueHandle_t settings_queue;
 std::atomic<int> pending_swipes{0};
 
 #ifdef CONFIG_SYMPHONY_DIAGNOSTICS
@@ -102,7 +106,7 @@ void audio_task(void*)
 
 void touch_task(void*)
 {
-    Swipe swipe;
+    Controls controls;
     bool blocked = false;
     int empty_polls = 0;
     int64_t last_warning = 0;
@@ -113,18 +117,20 @@ void touch_task(void*)
         if (result != ESP_OK || sample.multiple) {
             blocked = true;
             empty_polls = 0;
-            swipe.cancel();
+            controls.cancel();
             if (result != ESP_OK) {
                 warn_periodically(last_warning, "Touch read failed", result);
             }
         } else if (sample.pressed) {
             empty_polls = 0;
             if (!blocked) {
-                swipe.update(true, sample.x, sample.y);
+                controls.update(true, sample.x, sample.y);
+                xQueueOverwrite(settings_queue, &controls.settings());
             }
         } else if (empty_polls < 2 && ++empty_polls == 2) {
             blocked = false;
-            pending_swipes.fetch_add(swipe.update(false), std::memory_order_relaxed);
+            pending_swipes.fetch_add(controls.update(false), std::memory_order_relaxed);
+            xQueueOverwrite(settings_queue, &controls.settings());
         }
         if (xTaskDelayUntil(&last_poll, pdMS_TO_TICKS(16)) == pdFALSE) {
             last_poll = xTaskGetTickCount();
@@ -217,7 +223,10 @@ void render_task(void*)
             const float dt = (frame_start - previous_frame) / 1'000'000.0f;
             previous_frame = frame_start;
             Canvas canvas(pixels, board::kWidth, board::kHeight);
-            visualizers.render(canvas, input, dt);
+            Settings settings;
+            xQueuePeek(settings_queue, &settings, 0);
+            visualizers.render(canvas, input, dt, settings.sensitivity());
+            settings.draw(canvas);
 #ifdef CONFIG_SYMPHONY_DIAGNOSTICS
             const int64_t draw_end = esp_timer_get_time();
 #endif
@@ -275,7 +284,8 @@ extern "C" void app_main()
     ESP_ERROR_CHECK(analyzer.init(sample_rate) ? ESP_OK : ESP_FAIL);
     audio_queue = xQueueCreateStatic(1, sizeof(AudioFeatures), audio_queue_storage,
                                      &audio_queue_control);
-    ESP_ERROR_CHECK(audio_queue ? ESP_OK : ESP_ERR_NO_MEM);
+    settings_queue = xQueueCreateStatic(1, sizeof(Settings), settings_storage, &settings_control);
+    ESP_ERROR_CHECK(audio_queue && settings_queue ? ESP_OK : ESP_ERR_NO_MEM);
 #ifndef CONFIG_SYMPHONY_SYNTHETIC_AUDIO
     ESP_ERROR_CHECK(board::init_microphone());
 #endif
