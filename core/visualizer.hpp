@@ -21,7 +21,7 @@ public:
     int active_mode() const { return static_cast<int>(mode_.index()); }
     bool activate(int index);
     int navigate(int direction);
-    void render(Canvas& canvas, const AudioFeatures& audio, float dt);
+    void render(Canvas& canvas, const AudioFeatures& audio, float dt, float sensitivity = 1.0F);
 
 private:
     struct Frame {
@@ -30,6 +30,7 @@ private:
         float dt;
         float pulse;
         float strike;
+        float sensitivity;
         double time;
         VisualQuality quality;
     };

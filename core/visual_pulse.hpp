@@ -25,7 +25,7 @@ inline constexpr PulseSettings kMorphPulse{
 // it. No events are queued while a previous crest travels or fades.
 class AccentPulse {
 public:
-    bool advance(float dt, float strike, const PulseSettings& settings) {
+    bool advance(float dt, float strike, const PulseSettings& settings, float sensitivity = 1.0F) {
         cooldown_ = std::max(0.0F, cooldown_ - dt);
         if (strength_ > 0.0F) {
             age_ += dt;
@@ -44,7 +44,7 @@ public:
         gap_ = 0.0F;
         const float threshold = std::max(settings.minimum, mean_ * settings.contrast);
         mean_ += settings.adaptation * (strike - mean_);
-        const float ratio = settings.sensitivity * strike / threshold;
+        const float ratio = sensitivity * settings.sensitivity * strike / threshold;
         if (strength_ > 0.0F || cooldown_ > 0.0F || ratio < 1.0F) {
             return false;
         }

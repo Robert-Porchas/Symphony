@@ -11,7 +11,7 @@ namespace symphony {
 void VisualizerEngine::Morphing::draw(const Frame& frame) {
     using namespace visual;
 
-    accent.advance(frame.dt, frame.strike, kMorphPulse);
+    accent.advance(frame.dt, frame.strike, kMorphPulse, frame.sensitivity);
     bass = follow(bass, level(frame.audio.bass), frame.dt, 0.13F, 0.53F);
     mid = follow(mid, level(frame.audio.mid), frame.dt, 0.18F, 0.62F);
     treble = follow(treble, level(frame.audio.treble), frame.dt, 0.13F, 0.43F);

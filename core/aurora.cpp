@@ -58,7 +58,7 @@ void VisualizerEngine::Aurora::draw(const Frame& frame) {
     beat = follow(beat, frame.pulse, frame.dt, 0.10F, 0.38F);
     advance(drift, 0.061F + 0.081F * bass + 0.012F * energy + 0.045F * beat, frame.dt);
     advance(shimmer, 0.13F + 0.23F * treble, frame.dt);
-    accent.advance(frame.dt, frame.strike, kAuroraPulse);
+    accent.advance(frame.dt, frame.strike, kAuroraPulse, frame.sensitivity);
 
     auto& canvas = frame.canvas;
     const View view(canvas);
