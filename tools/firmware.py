@@ -43,6 +43,12 @@ def package(source, output, profile):
                                              "flash_args", "flasher_args.json"]}
     files.update({"flash.py": ROOT / "tools/flash.py", "README.md": ROOT / "README.md",
                   "dependencies.lock": source / "dependencies.lock", "sdkconfig": source / "sdkconfig"})
+    for path in (ROOT / "docs").glob("*.md"):
+        files["docs/" + path.name] = path
+    files["ESP-IDF-LICENSE"] = Path(os.environ["IDF_PATH"]) / "LICENSE"
+    for path in (source / "managed_components").glob("*/LICENSE*"):
+        if path.is_file():
+            files["licenses/" + path.parent.name + "/" + path.name] = path
     manifest = {"profile": profile, "version": info["project_version"],
                 "idf": info["git_revision"], "sha256": {
                     name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in files.items()}}
