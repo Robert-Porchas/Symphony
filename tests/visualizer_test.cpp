@@ -34,11 +34,20 @@ void verify_waves()
         assert(wave.sample(0, settings) == 0);
         assert(!wave.advance(settings.crossing / 2, 0, settings));
         assert(wave.sample(1, settings) == settings.maximum);
-        wave.advance(settings.release / 2, 0, settings);
+        // The shorter cooldown expires during travel. Protect the tail,
+        // then accept a fresh attack immediately after it fades.
+        assert(!wave.advance(settings.release / 2, 2.0F, settings));
         assert(std::abs(wave.sample(1, settings) - 0.5F) < 0.0001F);
-        assert(!wave.advance(settings.release / 2 + 0.01F, 2.0F, settings));
+        assert(wave.advance(settings.release / 2 + 0.01F, 3.0F, settings));
         assert(wave.sample(1, settings) == 0);
-        assert(wave.advance(0.5F, 3.0F, settings));
+        assert(wave.sample(0, settings) > 0);
+
+        auto short_wave = settings;
+        short_wave.crossing = 0.20F;
+        AccentPulse gated;
+        assert(gated.advance(0, 1.5F, short_wave));
+        assert(!gated.advance(settings.cooldown - 0.01F, 2.0F, short_wave));
+        assert(gated.advance(0.02F, 3.0F, short_wave));
     }
 }
 

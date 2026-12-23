@@ -87,10 +87,11 @@ Ordinary beats still drive the geometry. Aurora and Morphing each reserve one tr
 | Contrast relative to recent beats | 1.75× | 1.85× |
 | Weight of each new beat in the moving average | 18% | 16% |
 | Minimum transient score | 0.62 | 0.65 |
-| Cooldown from launch | 1,200 ms | 1,350 ms |
+| Cooldown from launch | 600 ms | 675 ms |
 | Attack / release at a point | 140 / 170 ms | 80 / 110 ms |
 | Travel time | 950 ms | 800 ms |
 | Maximum pulse intensity | 100% | 100% |
+| Earliest next pulse including travel and fade | 1,120 ms | 910 ms |
 
 Increase contrast if steady percussion triggers too often. Increase sensitivity if quiet passages miss clear accents. Leave the noise gate and ordinary beat response alone when adjusting color effects. On the reference host track, major waves fell from 40 to 5 in Aurora and from 108 to 14 in Morphing. [Measurements and limitations](docs/performance.md#host-render-benchmark)
 

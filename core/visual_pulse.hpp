@@ -17,9 +17,9 @@ struct PulseSettings {
 };
 
 inline constexpr PulseSettings kAuroraPulse{
-    1.0F, 1.75F, 0.18F, 0.62F, 1.20F, 0.14F, 0.17F, 0.95F, 1.0F};
+    1.0F, 1.75F, 0.18F, 0.62F, 0.60F, 0.14F, 0.17F, 0.95F, 1.0F};
 inline constexpr PulseSettings kMorphPulse{
-    1.0F, 1.85F, 0.16F, 0.65F, 1.35F, 0.08F, 0.11F, 0.80F, 1.0F};
+    1.0F, 1.85F, 0.16F, 0.65F, 0.675F, 0.08F, 0.11F, 0.80F, 1.0F};
 
 // A mode owns one traveling crest. Only a newly observed onset can launch
 // it. No events are queued while a previous crest travels or fades.
