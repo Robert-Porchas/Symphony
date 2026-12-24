@@ -4,7 +4,7 @@
 
 | Evidence | Value or implication |
 | --- | --- |
-| Manufacturer-documented board setup | V1.2 uses a 1024 × 600 panel and a bundled 32 MiB PSRAM chip per the schematic. The vendor lesson configures 360 MHz CPU and 80 MHz PSRAM. [Hardware references](hardware.md) |
+| Manufacturer-documented board setup | V1.1 uses a 1024 × 600 panel and a bundled 32 MiB PSRAM chip per the schematic. The vendor lesson configures 360 MHz CPU and 200 MHz PSRAM. [Hardware references](hardware.md) |
 | Theoretical framebuffer size | 614,400 pixels × 2 bytes = 1,228,800 bytes per RGB565 frame (1.17 MiB). Two buffers total 2.34 MiB. Symphony's three scanout buffers total 3.52 MiB before allocator overhead. |
 | Theoretical framebuffer bandwidth | At 30 FPS, one full-frame write per render is 36.9 MB/s. The vendor 51 MHz timing yields a nominal 55.9 Hz scanout, averaging roughly 68.7 MB/s of RGB565 reads for active pixels. Extra geometry writes and cache traffic add to that load. |
 | Engineering goals | 30 FPS for standard modes, at least 24 FPS for complex modes where feasible, and approximately 50–100 ms for an acoustic event to reach the artwork. The 60 FPS rendering setting is a stretch experiment. The configured panel timing determines visible refreshes. |
