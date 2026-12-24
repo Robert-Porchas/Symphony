@@ -21,7 +21,7 @@ class InstallerTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.image = self.root / "symphony.bin"
         self.image.write_bytes(b"test")
-        manifest = {"profile": "v20", "version": "test",
+        manifest = {"profile": "v11", "version": "test",
                     "sha256": {"symphony.bin": hashlib.sha256(b"test").hexdigest()}}
         (self.root / "manifest.json").write_text(json.dumps(manifest))
         self.chip = "Chip is ESP32-P4 (revision v1.3)\nDetected flash size: 16MB"
@@ -34,7 +34,7 @@ class InstallerTest(unittest.TestCase):
         output = self.chip if "flash_id" in cmd else self.security
         return subprocess.CompletedProcess(cmd, 0, output)
 
-    def invoke(self, action="install", profile="v20"):
+    def invoke(self, action="install", profile="v11"):
         argv = ["flash.py", action, "--port", "COM3", "--pcb", profile]
         with patch.object(flash, "HERE", self.root), patch.object(sys, "argv", argv), \
                 patch.object(subprocess, "run", self.run_tool), \
@@ -49,8 +49,10 @@ class InstallerTest(unittest.TestCase):
     def test_guardrails(self):
         with self.assertRaises(SystemExit):
             self.invoke(profile="v12")
+        with self.assertRaises(SystemExit):
+            self.invoke(profile="v20")
         original = self.chip
-        for chip in (original.replace("v1.3", "v3.2"), original.replace("16MB", "8MB"), ""):
+        for chip in (original.replace("v1.3", "v0.1"), original.replace("v1.3", "v3.2"), original.replace("16MB", "8MB"), ""):
             self.chip = chip
             with self.assertRaises(SystemExit):
                 self.invoke()

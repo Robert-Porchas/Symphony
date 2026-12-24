@@ -24,7 +24,7 @@ def main():
     parser.add_argument("action", choices=["check", "probe", "backup", "install", "update"])
     parser.add_argument("--port", help="COM3 or /dev/ttyUSB0")
     parser.add_argument("--baud", type=int, default=460800)
-    parser.add_argument("--pcb", choices=["v12", "v20"], help="v12 includes PCB V1.3")
+    parser.add_argument("--pcb", choices=["v11", "v12", "v20"], help="v12 includes PCB V1.3")
     parser.add_argument("--file", type=Path, help="new full-flash backup path")
     args = parser.parse_args()
     if args.action in ("check", "install", "update"):
