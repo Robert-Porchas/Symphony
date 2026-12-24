@@ -6,7 +6,7 @@
 #include "esp_check.h"
 #include "sdkconfig.h"
 
-#ifdef CONFIG_SYMPHONY_BOARD_CROWPANEL_V12
+#if defined(CONFIG_SYMPHONY_BOARD_CROWPANEL_V11) || defined(CONFIG_SYMPHONY_BOARD_CROWPANEL_V12)
 namespace symphony::board {
 namespace {
 constexpr char kTag[] = "pdm";

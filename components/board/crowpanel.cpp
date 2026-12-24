@@ -87,7 +87,9 @@ esp_err_t setup_backlight()
 
 const char* profile_name()
 {
-#ifdef CONFIG_SYMPHONY_BOARD_CROWPANEL_V20
+#if defined(CONFIG_SYMPHONY_BOARD_CROWPANEL_V11)
+    return "CrowPanel Advanced 7-inch V1.1 (PDM)";
+#elif defined(CONFIG_SYMPHONY_BOARD_CROWPANEL_V20)
     return "CrowPanel Advanced 7-inch V2.0";
 #else
     return "CrowPanel Advanced 7-inch V1.2/V1.3";
