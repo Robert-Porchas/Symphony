@@ -11,7 +11,7 @@
 
 I2S runs from DMA. A priority-6 task reads one 512-sample hop at a time into a fixed PCM buffer and processes it before reading the next. The analyzer reuses the last hop for a 1024-sample Hann window. It removes the mean, computes one FFT, aggregates 48 logarithmic bands, and computes bass, mids, treble, RMS, peak, and onset strength. Embedded FFT calls use ESP-DSP. Host tests use a portable radix-2 FFT with the same windowing and feature calculations.
 
-Attack and release have separate time constants. An adaptive floor tracks quiet broadband input, with a bounded gain reference that limits sensitivity during room noise. Spectral flux and bass/energy changes produce a rate-limited onset event. The current preset is 16 kHz for PDM and 32 kHz for synthetic audio. At 16 kHz the window spans 64 ms and updates every 32 ms.
+Attack and release have separate time constants. An adaptive floor tracks quiet broadband input, with a bounded gain reference that limits sensitivity during room noise. Spectral flux and bass/energy changes produce a rate-limited onset event. The current preset is 16 kHz for PDM or ES7210 capture and 32 kHz for synthetic audio. At 16 kHz the window spans 64 ms and updates every 32 ms.
 
 A single-element FreeRTOS queue replaces stale features in bounded time. A monotonically increasing beat sequence lets the renderer notice onsets that arrived between successive frames and use each new beat once. Several onsets during a long render stall coalesce into one reaction. On an audio dropout the capture task discards the saved half-window, and the renderer uses idle features when the snapshot is over 200 ms old. Synthetic generation is selected at build time. PCM samples stay in DMA, the audio task, and the analyzer.
 

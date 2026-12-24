@@ -28,13 +28,14 @@ ctest --test-dir build-host-sanitized --output-on-failure
 
 | Validation | Result |
 | --- | --- |
-| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image 373,600 bytes, within the 1 MiB app partition. |
-| ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image 344,400 bytes. |
+| ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image 373,616 bytes, within the 1 MiB app partition. |
+| ESP-IDF v5.5.4, V2.0 ES7210 profile, P4 v1.x | Clean cross-build passed. Application 377,664 bytes, bootloader 22,912 bytes, partition table 3,072 bytes. |
+| Previous ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image 344,400 bytes. |
 | Release host tests, GCC 15.2.0 | All four passed. |
 | Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All four passed with strict compiler warnings. |
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
 | SDL3 desktop | Rebuilt the live visualizer with the refined modes. |
-| Physical-board validation | Pending. No CrowPanel serial device was available. |
+| Physical-board validation | Windows COM3 ROM probe confirmed P4 v1.3, 16 MiB flash, encryption and Secure Boot disabled. Factory log reported V1.2, 32 MiB PSRAM, EK79007 and GT911. Full flash backup matched the device digest. No Symphony installation or peripheral validation. |
 
 ## Demo 4 host validation
 
@@ -50,7 +51,7 @@ Build the [live desktop target](../README.md#live-desktop-visualizer) and play m
 
 ## Board bring-up
 
-1. Confirm the PCB revision and read the silicon revision over USB. Use the provisional firmware only on a compatible V1.2 or V1.3 board with v1.x silicon. Check that PSRAM and flash match the profile. [Flash and serial instructions](../README.md)
+1. Confirm the PCB revision and read the silicon revision over USB. Use the provisional firmware only with a matching PCB profile and v1.x silicon. Check that PSRAM and flash match the profile. [Flash and serial instructions](../README.md)
 2. Observe a cold boot and several resets. The display should come up in Spectrum Bars and fill the full panel. Check panel colors, alignment, backlight, and serial diagnostics.
 3. Swipe both ways through all modes, including a wrap in each direction. Check taps, small drags, diagonal drags, vertical drags, and fingers held on the panel. Repeat while music plays.
 4. Play bass, midrange, and high-frequency material through a nearby speaker. Check for distinct responses, sensitivity at typical room distances, idle behavior in a quiet room, and clipping at louder levels. Verify the capture diagnostics with the real mic selected.
