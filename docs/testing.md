@@ -30,13 +30,14 @@ ctest --test-dir build-host-sanitized --output-on-failure
 | --- | --- |
 | ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image 373,616 bytes, within the 1 MiB app partition. |
 | ESP-IDF v5.5.4, V1.1 PDM profile, P4 v1.x | Clean cross-build passed. Application 373,632 bytes, bootloader 23,952 bytes, partition table 3,072 bytes. Both headers specify v1.0–v1.99. |
+| ESP-IDF v5.5.4, V1.1 backlight fix | Clean cross-build passed. Application 374,576 bytes. Both image headers and checksums passed for P4 v1.0–v1.99. The linked application uses the direct duty APIs and has no combined duty or fade-service call. All four host tests and both flash-helper tests passed. |
 | ESP-IDF v5.5.4, V2.0 ES7210 profile, P4 v1.x | Clean cross-build passed. Application 377,664 bytes, bootloader 22,912 bytes, partition table 3,072 bytes. |
 | Previous ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image 344,400 bytes. |
 | Release host tests, GCC 15.2.0 | All four passed. |
 | Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All four passed with strict compiler warnings. |
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
 | SDL3 desktop | Rebuilt the live visualizer with the refined modes. |
-| Physical-board validation | Windows COM3 ROM probe confirmed P4 v1.3, 16 MiB flash, encryption and Secure Boot disabled. Owner confirmed V1.1 PCB. Factory log reported software profile V1.2, 32 MiB PSRAM, EK79007 and GT911. Full flash backup matched the device digest. No Symphony installation or peripheral validation. |
+| Physical-board validation | Windows COM3 ROM probe confirmed P4 v1.3, 16 MiB flash, encryption and Secure Boot disabled. Owner confirmed V1.1 PCB. Factory log reported software profile V1.2, 32 MiB PSRAM, EK79007 and GT911. Full flash backup matched the device digest. The owner flashed the original Symphony V1.1 build and reported a black screen with repeated LEDC fade-service errors. The corrected build awaits physical validation. |
 
 ## Demo 4 host validation
 
@@ -49,6 +50,19 @@ A separate accelerated host run simulated 30 minutes per quality profile, switch
 ## Desktop microphone check
 
 Build the [live desktop target](../README.md#live-desktop-visualizer) and play music near the default microphone. Check that the artwork responds, the arrow keys wrap through the modes, F11 toggles full screen, and Esc closes the app. The SDL 3.4.2 build opened its window and received microphone samples through PulseAudio on Ubuntu 26.04 under WSLg.
+
+## V1.1 backlight regression
+
+The original image initialized PWM at duty zero and called `ledc_set_duty_and_update()` after submitting a frame and observing scanout callbacks. ESP-IDF v5.5.4 checks for fade-channel state inside that function. The missing fade service caused the update to fail before changing the duty, leaving the backlight off. The render task retried on each eligible frame. Reaching that call shows the old image got past PSRAM and panel init and received refresh callbacks. It does not establish that the glass showed valid pixels.
+
+The fix uses the same `ledc_set_duty()` and `ledc_update_duty()` sequence as ELECROW's V1.1 example. A single task makes one startup attempt after the first submitted frame and two refresh callbacks. The board reports any failure at its source, and rendering can continue. GPIO31 stays active high with the PLL clock, 30 kHz PWM, low-speed timer 0, channel 0 and 11-bit duty. [ESP-IDF v5.5.4 LEDC guide](https://docs.espressif.com/projects/esp-idf/en/v5.5.4/esp32p4/api-reference/peripherals/ledc.html) · [ELECROW V1.1 display setup](hardware.md#v11-reference-unit)
+
+The V1.1 EK79007 driver uses DCS software reset and the bundled initialization sequence. The LDO voltages, MIPI lane rate, pixel clock and porches match the V1.1 examples. ESP-IDF allocates the three RGB565 framebuffers in DMA-capable PSRAM and synchronizes the cache on frame submission. The build retains the boot-time PSRAM test.
+
+1. Apply the corrected application from the matching V1.1 package, then capture serial output at 115200 baud from reset.
+2. Look for `PSRAM initialized: 33554432 bytes`, `EK79007 ready` and `Scanout ready: 3 PSRAM buffers, 1228800 bytes each`.
+3. Confirm that `First frame submitted` and `Backlight enabled: duty 1460` each appear once, the fade errors are gone, and Spectrum Bars appears. Swipe through the five modes with music playing.
+4. If the backlight comes on and the panel stays blank, use a solid RGB565 frame in a diagnostic build to isolate scanout from visualization rendering. If the backlight stays off despite the success message, check the GPIO31 PWM signal and the backlight supply.
 
 ## Board bring-up
 
