@@ -188,7 +188,7 @@ struct RenderStats {
 void render_task(void*)
 {
     AudioFeatures features;
-    bool backlight_on = false;
+    bool backlight_attempted = false;
     int64_t last_warning = 0;
     int64_t previous_frame = esp_timer_get_time() - kFramePeriodUs;
     int64_t deadline = previous_frame + kFramePeriodUs;
@@ -239,9 +239,12 @@ void render_task(void*)
                 ++stats.mode_frames;
             }
 #endif
-            if (result == ESP_OK && !backlight_on) {
-                result = board::enable_backlight();
-                backlight_on = result == ESP_OK;
+            if (result == ESP_OK && !backlight_attempted) {
+                backlight_attempted = true;
+                // The board logs a failure once. Keep rendering and collecting audio.
+                if (board::enable_backlight() != ESP_OK) {
+                    ESP_LOGW(kTag, "Backlight startup failed; rendering continues");
+                }
             }
         }
         if (result != ESP_OK) {
