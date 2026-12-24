@@ -29,13 +29,14 @@ ctest --test-dir build-host-sanitized --output-on-failure
 | Validation | Result |
 | --- | --- |
 | ESP-IDF v5.5.4, RISC-V GCC 14.2.0, ESP32-P4 production defaults | Cross-build passed. Application image 373,616 bytes, within the 1 MiB app partition. |
+| ESP-IDF v5.5.4, V1.1 PDM profile, P4 v1.x | Clean cross-build passed. Application 373,632 bytes, bootloader 23,952 bytes, partition table 3,072 bytes. Both headers specify v1.0–v1.99. |
 | ESP-IDF v5.5.4, V2.0 ES7210 profile, P4 v1.x | Clean cross-build passed. Application 377,664 bytes, bootloader 22,912 bytes, partition table 3,072 bytes. |
 | Previous ESP-IDF v5.5.4 with synthetic audio, diagnostics, and reduced quality | Cross-build passed. Application image 344,400 bytes. |
 | Release host tests, GCC 15.2.0 | All four passed. |
 | Host AddressSanitizer and UndefinedBehaviorSanitizer, Clang 21.1.8 in C++17 mode | All four passed with strict compiler warnings. |
 | Full-size host render preview | Wrote one deterministic RGB565-derived image for each of the five modes. |
 | SDL3 desktop | Rebuilt the live visualizer with the refined modes. |
-| Physical-board validation | Windows COM3 ROM probe confirmed P4 v1.3, 16 MiB flash, encryption and Secure Boot disabled. Factory log reported V1.2, 32 MiB PSRAM, EK79007 and GT911. Full flash backup matched the device digest. No Symphony installation or peripheral validation. |
+| Physical-board validation | Windows COM3 ROM probe confirmed P4 v1.3, 16 MiB flash, encryption and Secure Boot disabled. Owner confirmed V1.1 PCB. Factory log reported software profile V1.2, 32 MiB PSRAM, EK79007 and GT911. Full flash backup matched the device digest. No Symphony installation or peripheral validation. |
 
 ## Demo 4 host validation
 

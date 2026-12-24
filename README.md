@@ -12,17 +12,20 @@ Each mode has its own slow palette cycle and continues to animate in quiet passa
 
 ## Hardware deployment
 
-**Before writing anything, check the PCB silkscreen and probe the processor separately.** The label USB 2.0 identifies a USB interface. It does not specify the PCB revision. The 7-inch product name alone is insufficient. Both packages below target **ESP32-P4 silicon v1.0–v1.99 and 16 MiB flash**. Stop on any other chip family, revision, flash size, enabled Secure Boot or flash encryption. Do not override esptool's compatibility checks.
+**Before writing anything, check the PCB silkscreen and probe the processor separately.** The label USB 2.0 identifies a USB interface. It does not specify the PCB revision. The 7-inch product name alone is insufficient. All profiles below target **ESP32-P4 silicon v1.0–v1.99 and 16 MiB flash**. Stop on any other chip family, revision, flash size, enabled Secure Boot or flash encryption. Do not override esptool's compatibility checks.
 
 | Printed PCB | Package profile | Audio input |
 | --- | --- | --- |
+| **ESP32 P4-Advance HMI Display 7.0V1.1** | **`v11` (default)** | PDM clock GPIO24, data GPIO26 |
 | Advanced 7-inch V1.2 or V1.3 | `v12` | PDM microphone, GPIO24/26 |
 | Advanced 7-inch V2.0 with confirmed v1.x silicon | `v20` | ES7210 stereo ADC, GPIO24/22/21/25, averaged to mono |
-| Unknown board, earlier PCBs or P4 v3.x | Neither package | Identify hardware and build a matching configuration first |
+| Unknown board, earlier PCBs or P4 v3.x | No package | Identify hardware and build a matching configuration first |
 
-**First connected unit.** The factory boot log on COM3 reported `crowpanel_board: Hardware=V1.2`, ESP32-P4 v1.3, 16 MiB flash and 32 MiB PSRAM. Use **v12** for that factory profile. If the PCB itself is clearly marked V2.0, pause and resolve the conflict before writing. The factory profile is software evidence, not an independent physical inspection.
+**Use `v11` for the connected board.** The rear silkscreen reads `ESP32 P4-Advance HMI Display 7.0V1.1`. UART0 on COM3 reported ESP32-P4 silicon **v1.3** and 16 MiB flash. The factory application's `Hardware=V1.2` string identifies its software profile. The printed PCB revision determines our wiring selection.
 
-Both profiles are provisional. ELECROW's [V2 course](https://www.elecrow.com/wiki/7inch_P4_V2_IDF_17_Lesson_Course_Guide.html) describes newer silicon. The optional v20 build pairs the V2 codec with older silicon and is untested. It is **not** a universal V2 image. See [hardware sources and wiring](docs/hardware.md).
+ESP-IDF v5.5.4 uses `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_100=y`. The packager checks both images for the v1.0–v1.99 range. The V1.1 build uses 32 MiB HEX PSRAM at 200 MHz and QIO flash at 80 MHz. Keep the generated DIO flash argument intact. The ROM loads the bootloader in DIO and the bootloader enables QIO. Check the PSRAM test, display, touch and microphone on first boot. Symphony has only been cross-built for this unit.
+
+ELECROW's [V2 course](https://www.elecrow.com/wiki/7inch_P4_V2_IDF_17_Lesson_Course_Guide.html) describes newer silicon. The optional v20 build pairs the V2 codec with older silicon and is untested. It is **not** a universal V2 image. See [hardware sources and wiring](docs/hardware.md).
 
 ### 1. Connect the serial port
 
@@ -72,17 +75,15 @@ Source the export script in each new shell. Substitute the actual device path be
 
 ### 3. Clean source build or use a release ZIP
 
-Skip the build when using a prebuilt ZIP. From the repository root in the activated SDK shell on either OS, choose **one** profile below. The script uses Git, Python, CMake, Ninja, ESP-IDF v5.5.4 and the Espressif RISC-V GCC 14.2.0 toolchain (esp-14.2.0_20260121). No Arduino, SDL, or host audio dependencies are required. A clean build needs network access or a populated component cache. The component manager uses `dependencies.lock` for ESP-DSP 1.6.4, EK79007 1.0.2, touch 1.2.1, GT911 1.1.3 and cmake_utilities 0.5.3.
+Skip the build when using a prebuilt ZIP. From the repository root in the activated SDK shell on either OS, run the V1.1 build below. The script uses Git, Python, CMake, Ninja, ESP-IDF v5.5.4 and the Espressif RISC-V GCC 14.2.0 toolchain (esp-14.2.0_20260121). No Arduino, SDL, or host audio dependencies are required. A clean build needs network access or a populated component cache. The component manager uses `dependencies.lock` for ESP-DSP 1.6.4, EK79007 1.0.2, touch 1.2.1, GT911 1.1.3 and cmake_utilities 0.5.3.
 
 ```sh
 idf.py --version
 riscv32-esp-elf-gcc --version
-python tools/firmware.py v12
-# For confirmed V2.0 PCB with v1.x silicon instead
-# python tools/firmware.py v20
+python tools/firmware.py v11
 ```
 
-The helper runs `idf.py -DIDF_TARGET=esp32p4 build` in a fresh staging directory with profile-specific defaults. It leaves your local sdkconfig alone. It prints the build directory and ZIP path under `build-deploy`. Keep the matching ELF for decoded crashes. A plain build with stock defaults selects v12. Both releases use the physical microphone, normal graphics and a 30 FPS cap.
+The helper runs `idf.py -DIDF_TARGET=esp32p4 build` in a fresh staging directory with profile-specific defaults. It leaves your local sdkconfig alone. It prints the build directory and ZIP path under `build-deploy`. Keep the matching ELF for decoded crashes. Fresh defaults select `v11`. An existing local `sdkconfig` can retain a previous board or memory configuration, so use the staging helper when switching profiles. All releases use the physical microphone, normal graphics and a 30 FPS cap.
 
 The ZIP contains three binaries, IDF flash arguments and JSON, sdkconfig, lockfile, installer, guide and SHA-256 manifest. Extract the whole ZIP. Keep the directories intact. From inside the extracted folder run `python flash.py check`. Checksums detect corruption, not the identity of the publisher. Use trusted packages only.
 
@@ -106,17 +107,17 @@ python flash.py backup --port /dev/ttyUSB0 --file "$HOME/crowpanel-factory.bin"
 
 ### 5. Install and monitor
 
-Only proceed after verifying the backup. The commands below assume the v12 package. Only use `--pcb v20` for confirmed V2.0 hardware with compatible silicon. The installer checks the selected profile, device revision, flash size and security status before invoking esptool. It cannot read the PCB marking. It writes the bootloader at 0x2000, partition table at 0x8000 and application at 0x10000 using IDF's generated `flash_args`. Do not erase the whole chip first. The single-app table reserves 24 KiB NVS at 0x9000, 4 KiB PHY data at 0xf000 and 1 MiB for the app. An installation replaces the previous partition mapping.
+Only proceed after verifying the backup. Use the extracted `v11` package for this PCB. The installer checks the selected profile, device revision, flash size and security status before invoking esptool. It cannot read the PCB marking. It writes the bootloader at 0x2000, partition table at 0x8000 and application at 0x10000 using IDF's generated `flash_args`. Do not erase the whole chip first. The single-app table reserves 24 KiB NVS at 0x9000, 4 KiB PHY data at 0xf000 and 1 MiB for the app. An installation replaces the previous partition mapping.
 
 ```powershell
 # Windows
-python flash.py install --port COM3 --pcb v12
+python flash.py install --port COM3 --pcb v11
 python -m serial.tools.miniterm COM3 115200
 ```
 
 ```bash
 # Ubuntu
-python flash.py install --port /dev/ttyUSB0 --pcb v12
+python flash.py install --port /dev/ttyUSB0 --pcb v11
 python -m serial.tools.miniterm /dev/ttyUSB0 115200
 ```
 
@@ -138,7 +139,7 @@ Use a serial terminal at COM3, 115200 8N1 and no flow control for monitoring. To
 
 ### 6. Updates, rollback and troubleshooting
 
-- Archive the known-good ZIP and matching ELF. For an existing Symphony installation with the same partition layout and compatible bootloader, run `python flash.py update --port COM3 --pcb v12` from the new ZIP. This writes only the application. Substitute the Linux port or matching profile as appropriate. For changed layouts, use the full install. For rollback, install the previous known-good package using the same procedure. There is no OTA fallback slot.
+- Archive the known-good ZIP and matching ELF. For an existing Symphony installation with the same partition layout and compatible bootloader, run `python flash.py update --port COM3 --pcb v11` from the new ZIP. This writes only the application. Substitute the Linux port or matching profile as appropriate. For changed layouts, use the full install. For rollback, install the previous known-good package using the same procedure. There is no OTA fallback slot.
 - To restore the original board, confirm the backup hash, size and board identity first. Close the monitor. The following commands overwrite **all** flash. Run only on the original unencrypted board, with unchanged security settings. Never use force or burn eFuses.
 
 ```powershell
