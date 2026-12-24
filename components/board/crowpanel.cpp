@@ -12,6 +12,7 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_touch_gt911.h"
 #include "esp_ldo_regulator.h"
+#include "esp_log.h"
 #include "esp_psram.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -24,6 +25,11 @@ constexpr char kTag[] = "crowpanel";
 constexpr int kFrameCount = 3;
 constexpr int kRefreshesToRetire = 2;
 constexpr int kRefreshTimeoutMs = 100;
+constexpr int kBacklightGpio = 31;
+constexpr int kBacklightFrequencyHz = 30000;
+constexpr uint32_t kBacklightDuty = 1460;
+constexpr auto kBacklightMode = LEDC_LOW_SPEED_MODE;
+constexpr auto kBacklightChannel = LEDC_CHANNEL_0;
 
 esp_lcd_panel_handle_t panel;
 esp_lcd_touch_handle_t touch;
@@ -68,19 +74,23 @@ esp_err_t wait_for_retirement(uint32_t baseline)
 esp_err_t setup_backlight()
 {
     ledc_timer_config_t timer{};
-    timer.speed_mode = LEDC_LOW_SPEED_MODE;
+    timer.speed_mode = kBacklightMode;
     timer.duty_resolution = LEDC_TIMER_11_BIT;
     timer.timer_num = LEDC_TIMER_0;
-    timer.freq_hz = 30000;
+    timer.freq_hz = kBacklightFrequencyHz;
     timer.clk_cfg = LEDC_USE_PLL_DIV_CLK;
     ESP_RETURN_ON_ERROR(ledc_timer_config(&timer), kTag, "backlight timer");
 
     ledc_channel_config_t pwm{};
-    pwm.gpio_num = 31;
-    pwm.speed_mode = LEDC_LOW_SPEED_MODE;
-    pwm.channel = LEDC_CHANNEL_0;
+    pwm.gpio_num = kBacklightGpio;
+    pwm.speed_mode = kBacklightMode;
+    pwm.channel = kBacklightChannel;
     pwm.timer_sel = timer.timer_num;
-    return ledc_channel_config(&pwm);
+    // Start with the active-high output dark until the first frame scans out.
+    ESP_RETURN_ON_ERROR(ledc_channel_config(&pwm), kTag, "backlight channel");
+    ESP_LOGI(kTag, "Backlight ready: GPIO%d, active high, %lu Hz, 11-bit, duty 0",
+             kBacklightGpio, static_cast<unsigned long>(ledc_get_freq(kBacklightMode, timer.timer_num)));
+    return ESP_OK;
 }
 
 } // namespace
@@ -99,6 +109,7 @@ const char* profile_name()
 esp_err_t init_display()
 {
     ESP_RETURN_ON_FALSE(esp_psram_is_initialized(), ESP_ERR_INVALID_STATE, kTag, "PSRAM unavailable");
+    ESP_LOGI(kTag, "PSRAM initialized: %zu bytes", esp_psram_get_size());
     ESP_RETURN_ON_ERROR(setup_backlight(), kTag, "backlight");
     esp_ldo_channel_config_t ldo{};
     ldo.chan_id = 3;
@@ -107,6 +118,7 @@ esp_err_t init_display()
     ldo.chan_id = 4;
     ldo.voltage_mv = 3300;
     ESP_RETURN_ON_ERROR(esp_ldo_acquire_channel(&ldo, &lcd_analog_ldo), kTag, "panel rail");
+    ESP_LOGI(kTag, "Display power ready: LDO3 2500 mV, LDO4 3300 mV");
 
     esp_lcd_dsi_bus_handle_t dsi;
     esp_lcd_dsi_bus_config_t bus{};
@@ -148,6 +160,8 @@ esp_err_t init_display()
     ESP_RETURN_ON_ERROR(esp_lcd_new_panel_ek79007(io, &config, &panel), kTag, "EK79007");
     ESP_RETURN_ON_ERROR(esp_lcd_panel_reset(panel), kTag, "panel reset");
     ESP_RETURN_ON_ERROR(esp_lcd_panel_init(panel), kTag, "panel init");
+    ESP_LOGI(kTag, "EK79007 ready: software reset, %dx%d RGB565 at 51 MHz, DSI 2 x 900 Mbps",
+             kWidth, kHeight);
     ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_get_frame_buffer(
                             panel, frames.size(), &frames[0], &frames[1], &frames[2]),
                         kTag, "scanout buffers");
@@ -155,7 +169,11 @@ esp_err_t init_display()
     refresh_signal = xSemaphoreCreateBinaryStatic(&refresh_storage);
     esp_lcd_dpi_panel_event_callbacks_t callbacks{};
     callbacks.on_refresh_done = on_refresh;
-    return esp_lcd_dpi_panel_register_event_callbacks(panel, &callbacks, nullptr);
+    ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_register_event_callbacks(panel, &callbacks, nullptr),
+                        kTag, "scanout refresh callback");
+    ESP_LOGI(kTag, "Scanout ready: %d PSRAM buffers, %zu bytes each",
+             kFrameCount, kWidth * kHeight * sizeof(uint16_t));
+    return ESP_OK;
 }
 
 esp_err_t begin_frame(uint16_t*& pixels)
@@ -190,7 +208,15 @@ esp_err_t enable_backlight()
 {
     ESP_RETURN_ON_ERROR(wait_for_retirement(refresh_count.load(std::memory_order_relaxed)),
                         kTag, "first frame refresh");
-    return ledc_set_duty_and_update(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 1460, 0);
+    ESP_LOGI(kTag, "First frame submitted; observed %d scanout refreshes", kRefreshesToRetire);
+    // The render task is the only brightness writer after channel setup.
+    // IDF 5.5.4's combined, thread-safe API requires the LEDC fade service.
+    ESP_RETURN_ON_ERROR(ledc_set_duty(kBacklightMode, kBacklightChannel, kBacklightDuty),
+                        kTag, "set backlight duty");
+    ESP_RETURN_ON_ERROR(ledc_update_duty(kBacklightMode, kBacklightChannel),
+                        kTag, "apply backlight duty");
+    ESP_LOGI(kTag, "Backlight enabled: duty %lu", static_cast<unsigned long>(kBacklightDuty));
+    return ESP_OK;
 }
 
 i2c_master_bus_handle_t control_bus()

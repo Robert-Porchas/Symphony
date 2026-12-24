@@ -23,7 +23,7 @@ Each mode has its own slow palette cycle and continues to animate in quiet passa
 
 **Use `v11` for the connected board.** The rear silkscreen reads `ESP32 P4-Advance HMI Display 7.0V1.1`. UART0 on COM3 reported ESP32-P4 silicon **v1.3** and 16 MiB flash. The factory application's `Hardware=V1.2` string identifies its software profile. The printed PCB revision determines our wiring selection.
 
-ESP-IDF v5.5.4 uses `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_100=y`. The packager checks both images for the v1.0–v1.99 range. The V1.1 build uses 32 MiB HEX PSRAM at 200 MHz and QIO flash at 80 MHz. Keep the generated DIO flash argument intact. The ROM loads the bootloader in DIO and the bootloader enables QIO. Check the PSRAM test, display, touch and microphone on first boot. Symphony has only been cross-built for this unit.
+ESP-IDF v5.5.4 uses `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` and `CONFIG_ESP32P4_REV_MIN_100=y`. The packager checks both images for the v1.0–v1.99 range. The V1.1 build uses 32 MiB HEX PSRAM at 200 MHz and QIO flash at 80 MHz. Keep the generated DIO flash argument intact. The ROM loads the bootloader in DIO and the bootloader enables QIO. The original V1.1 build reached the render loop on a physical unit, but its backlight stayed off with LEDC fade service errors. The corrected build still needs a hardware check.
 
 ELECROW's [V2 course](https://www.elecrow.com/wiki/7inch_P4_V2_IDF_17_Lesson_Course_Guide.html) describes newer silicon. The optional v20 build pairs the V2 codec with older silicon and is untested. It is **not** a universal V2 image. See [hardware sources and wiring](docs/hardware.md).
 
@@ -153,6 +153,7 @@ python -m esptool --chip esp32p4 -p /dev/ttyUSB0 verify_flash 0 "$HOME/crowpanel
 ```
 
 - **Port busy or permission denied** — close other serial programs, check Windows versus WSL ownership and dialout membership. For transfer errors add `--baud 115200` to the helper command and check power and cable quality.
+- **Blank screen with `Fade service not installed`** — update to the corrected V1.1 package. The backlight now uses direct PWM duty updates on GPIO31. After resetting, check for `PSRAM initialized`, `EK79007 ready`, `Scanout ready`, `First frame submitted` and `Backlight enabled` in the 115200-baud log. If the screen stays dark, save the full startup log and note whether the panel lights up at all. [Display validation steps](docs/testing.md#v11-backlight-regression)
 - **Blank screen or reboot loop** — capture the first reset log, confirm silicon revision, PSRAM initialization and board profile. Do not increase clock rates to fix boot failures. If needed, re-enter download mode and restore a known-good image.
 - **Touch or audio failure** — check GT911 on GPIO45/46, the profile name and microphone initialization logs. ES7210 address 0x41 is specific to the V2 path. A wrong profile can abort initialization before the backlight comes on. Check the PCB before retrying.
 - **Dependency or SDK errors** — confirm the SDK version and recursive submodules, use the correct activated terminal and check registry access. On Ubuntu, missing OpenOCD libraries may require libftdi1-2, libhidapi-hidraw0 and libhidapi-libusb0. Use `idf.py menuconfig` in a separate staging directory for optional diagnostics, then rebuild there.
